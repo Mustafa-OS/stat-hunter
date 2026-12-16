@@ -429,3 +429,32 @@ body.film .tag { cursor: none; }
   .hero-team { display: none; }
 }
 @media (max-height: 760px) and (min-width: 761px) { .sport-tile { height: 150px; } .hero-team { display: none; } }
+
+/* ================= brand ================= */
+a.brand { color: inherit; text-decoration: none; cursor: pointer; border-radius: 10px; outline-offset: 4px; }
+.brand { gap: 10px; }
+.brand img.mark { width: 30px; height: 30px; border: 0; border-radius: 0; flex: none; transition: transform 400ms var(--ease-out); }
+.brand img.mark::after { display: none; }
+a.brand:hover img.mark { transform: rotate(90deg); }
+.brand .word { font: 800 italic 23px/1 var(--font-sport); letter-spacing: 0.03em; color: var(--text); }
+.brand .word b { color: var(--accent); font-weight: 800; }
+#hdr .brand img.mark { width: 26px; height: 26px; }
+#hdr .brand .word { font-size: 20px; }
+.oa-bug .bug-mark { width: 2.6cqw; height: 2.6cqw; }
+
+/* the three lines that were too quiet */
+.hero-nav .nav-tag { font: 500 15px var(--font-ui); color: var(--text); padding-left: 18px; border-left: 1px solid var(--line-strong); letter-spacing: -0.005em; }
+.aud { display: inline-flex; align-items: center; gap: 10px; padding: 8px 18px; border-radius: 999px; border: 1px solid var(--line-strong);
+  background: rgba(14, 14, 18, 0.82); backdrop-filter: blur(6px); font: 600 13px var(--font-ui); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-2); }
+.aud b { color: var(--text); font-weight: 700; }
+.aud i { font-style: normal; color: var(--accent); }
+.hero-note { display: grid; gap: 4px; justify-items: center; margin-top: 0; font: 500 15px var(--font-ui); color: var(--text); text-shadow: 0 0 14px #000, 0 0 4px #000; }
+.hero-note b { color: var(--accent); font-weight: 600; }
+.hero-note .legal { font: 400 12px var(--font-mono); color: var(--text-2); }
+
+/* let the photos breathe */
+.sport-tile { height: 196px; background: linear-gradient(180deg, rgba(9, 9, 11, 0) 0%, rgba(9, 9, 11, 0.25) 45%, rgba(9, 9, 11, 0.92) 100%), var(--img) center / cover; }
+@media (max-height: 760px) and (min-width: 761px) { .sport-tile { height: 160px; } }
+@media (max-width: 760px) { .sport-tile { height: 140px; } .hero-nav .nav-tag { display: none; } }
+.hero-in .sub { max-width: 860px; }
+.oa-label { width: fit-content; padding: 7px 14px; border-radius: 999px; background: rgba(9, 9, 11, 0.9); border: 1px solid var(--accent-glow); font-weight: 600; }

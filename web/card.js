@@ -94,7 +94,7 @@ export function renderCard(c, { compact = false } = {}) {
     </div>
     ${seasons.length >= 2 ? `<div class="cx-seasons">${seasonsSvg(c.seasons, effect)}<div class="cx-row"><span>${seasons[0].season}</span><span>${c.seasons_total ? `Same direction in ${c.seasons_agree} of ${c.seasons_total} seasons` : `Same direction in ${agree}% of seasons`}</span><span>${seasons[seasons.length - 1].season}</span></div></div>` : ""}
     ${compact ? "" : `<p class="cx-text">${esc(c.explainer)}</p>${sk}`}
-    <div class="cx-foot"><span class="luck">Chance it's luck: ${luck(Math.max(c.p_adj || 0, c.p_seasons || 0))}</span><span>${fmtN(c.tests_in_run)} questions tested · stat-hunter</span></div>`;
+    <div class="cx-foot"><span class="luck">Chance it's luck: ${luck(Math.max(c.p_adj || 0, c.p_seasons || 0))}</span><span>${fmtN(c.tests_in_run)} questions tested · Stat Hunter</span></div>`;
   return el;
 }
 
@@ -105,7 +105,7 @@ export function onAir(c) {
   el.style.setProperty("--sc", SPORT_COL[c.sport] || "var(--accent)");
   el.style.setProperty("--img", `url(${VENUE[c.sport] || ""})`);
   const logos = leagueLogos(c), many = (logos.match(/class="lg/g) || []).length > 2;
-  el.innerHTML = `<div class="oa-frame"><div class="oa-bug"><span class="mark"></span>STAT HUNTER <b>VERIFIED</b></div>
+  el.innerHTML = `<div class="oa-frame"><div class="oa-bug"><img class="bug-mark" src="img/logo.svg" alt="">STAT HUNTER <b>VERIFIED</b></div>
     <div class="oa-third"><div class="oa-logos${many ? " many" : ""}">${logos}</div>
       <div class="oa-main"><div class="oa-kicker">${SPORT[c.sport] || esc(c.sport)} · ${esc(c.metric)}</div><div class="oa-head">${esc(c.headline)}</div></div>
       <div class="oa-num"><b>${esc(c.big_number)}</b></div></div>

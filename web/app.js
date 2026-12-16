@@ -841,6 +841,11 @@ function showErr(m) { const e = el("div", "err", esc(m)); document.body.append(e
 /* ------------------------------------------------------------------ hero wiring */
 $("form").addEventListener("submit", (ev) => { ev.preventDefault(); const p = $("q").value.trim() || "Anything. Surprise me."; if (qs.has("demo") && qs.has("hero")) startDemo(); else startLive(p); });
 $("demoBtn").addEventListener("click", () => { history.replaceState(null, "", "?demo"); startDemo(); });
+// the logo always goes back to the start (keeping ?api= when the page talks to another backend)
+document.querySelectorAll("a.brand").forEach((b) => b.addEventListener("click", (ev) => {
+  ev.preventDefault();
+  location.href = location.pathname + (API ? `?api=${encodeURIComponent(API)}` : "");
+}));
 document.querySelectorAll(".sport-tile").forEach((b) => b.addEventListener("click", () => {
   const on = !b.classList.contains("on");
   document.querySelectorAll(".sport-tile").forEach((x) => x.classList.toggle("on", on && x === b));

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Stat Hunter</title>
   <meta name="description" content="The AI research desk for sports broadcasters: verified, never-heard-before stats for football, cricket and the NBA, found by Claude agents on Modal." />
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&display=swap" />
   <link rel="stylesheet" href="kit/tokens.css" />
@@ -16,9 +17,9 @@
 
   <!-- hero -->
   <section id="hero" class="layer">
-    <nav class="hero-nav"><div class="brand"><span class="mark"></span>Stat Hunter</div><span class="nav-tag">The AI research desk for sports broadcasters</span><button class="btn ghost sm" id="demoBtn">Watch a recorded hunt</button></nav>
+    <nav class="hero-nav"><a class="brand" href="./" title="Stat Hunter home"><img class="mark" src="img/logo.svg" alt="" /><span class="word">STAT <b>HUNTER</b></span></a><span class="nav-tag">The AI research desk for sports broadcasters</span><button class="btn ghost sm" id="demoBtn">Watch a recorded hunt</button></nav>
     <div class="hero-in">
-      <div class="eyebrow"><span class="live-dot"></span> For broadcasters · commentators · sports desks</div>
+      <div class="aud"><span class="live-dot"></span>Built for <b>broadcasters</b><i>·</i><b>commentators</b><i>·</i><b>sports desks</b></div>
       <h1 class="display">Find the stat <em>nobody</em> knows.</h1>
       <p class="sub lit" id="heroSub">Verified stats nobody has heard, ready for tonight's broadcast. A team of Claude agents tests a hundred angles against 25 years of data on Modal, kills the flukes, and hands your desk graphics ready for air.</p>
       <div class="sports-row" id="sportTiles">
@@ -46,13 +47,13 @@
         <div><b>Skeptics</b><span>try to explain it away</span></div><i>→</i>
         <div><b>Fact-checkers</b><span>search the web</span></div>
       </div>
-      <div class="hero-note">Every agent is Claude, each in its own Modal container. League logos belong to their owners; no affiliation.</div>
+      <div class="hero-note"><span>Every agent is <b>Claude</b>, each in its own <b>Modal</b> container.</span><span class="legal">League logos belong to their owners; Stat Hunter isn't affiliated with them.</span></div>
     </div>
   </section>
 
   <!-- header -->
   <header id="hdr" class="gone">
-    <div class="brand-col"><div class="brand"><span class="mark"></span>Stat Hunter</div><div class="runprompt" id="runPrompt"></div></div>
+    <div class="brand-col"><a class="brand" href="./" title="Back to the start"><img class="mark" src="img/logo.svg" alt="" /><span class="word">STAT <b>HUNTER</b></span></a><div class="runprompt" id="runPrompt"></div></div>
     <div class="team" id="team"></div>
     <div class="clock"><span class="live-dot" id="liveDot"></span><span id="clock">0:00</span></div>
   </header>
