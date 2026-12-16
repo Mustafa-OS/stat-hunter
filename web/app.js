@@ -162,6 +162,7 @@ function drawFx() {
   if (fx.width !== Math.round(innerWidth * dpr)) { fx.width = Math.round(innerWidth * dpr); fx.height = Math.round(innerHeight * dpr); }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, innerWidth, innerHeight);
+  drawTrail();
   if (!S.started || !G || S.view === "results") return;
   const { C } = G;
   ctx.strokeStyle = "rgba(255,255,255,0.05)"; ctx.lineWidth = 1;
@@ -184,6 +185,25 @@ function drawFx() {
     if (bl) { bl.style.top = px(y - 4); bl.textContent = S.bar > 0 ? `luck bar: ${luck(S.bar)} · ${fmtN(S.tested)} tests` : `luck bar: nothing clears it yet · ${fmtN(S.tested)} tests`; }
   }
   // lines from a busy container back toward the chart, faint
+}
+
+
+/* a faint glowing pointer trail (mouse and trackpad only; off for reduced motion and in film mode) */
+const trail = [];
+const trailOn = !FILM && matchMedia("(pointer: fine)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (trailOn) addEventListener("pointermove", (ev) => { if (ev.pointerType === "touch") return; trail.push({ x: ev.clientX, y: ev.clientY, t: performance.now() }); if (trail.length > 40) trail.shift(); });
+function drawTrail() {
+  if (!trailOn || trail.length < 2) return;
+  const now = performance.now();
+  while (trail.length && now - trail[0].t > 420) trail.shift();
+  for (let i = 1; i < trail.length; i++) {
+    const a = trail[i - 1], b = trail[i], life = 1 - (now - b.t) / 420;
+    if (life <= 0) continue;
+    ctx.strokeStyle = `rgba(255, 120, 80, ${0.22 * life})`; ctx.lineWidth = 6 * life + 1; ctx.lineCap = "round";
+    ctx.shadowColor = ACCENT; ctx.shadowBlur = 12 * life;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+  ctx.shadowBlur = 0;
 }
 
 /* ------------------------------------------------------------------ tags pinned to clusters */
@@ -556,7 +576,7 @@ async function startDemo(file) {
 function showErr(m) { const e = el("div", "err", esc(m)); document.body.append(e); setTimeout(() => e.remove(), 6000); }
 
 /* ------------------------------------------------------------------ hero wiring */
-$("form").addEventListener("submit", (ev) => { ev.preventDefault(); const p = $("q").value.trim() || "Anything. Surprise me."; startLive(p); });
+$("form").addEventListener("submit", (ev) => { ev.preventDefault(); const p = $("q").value.trim() || "Anything. Surprise me."; if (qs.has("demo") && qs.has("hero")) startDemo(); else startLive(p); });
 $("demoBtn").addEventListener("click", () => { history.replaceState(null, "", "?demo"); startDemo(); });
 document.querySelectorAll("#suggest button").forEach((b) => b.addEventListener("click", () => { $("q").value = b.textContent; $("q").focus(); }));
 document.querySelectorAll(".btn").forEach((b) => b.addEventListener("pointermove", (ev) => {
@@ -569,7 +589,7 @@ addEventListener("resize", () => { if (!S.started) { swarm.place(heroShape()); r
 addEventListener("keydown", (ev) => { if (ev.key === "Escape") $("detail").classList.remove("on"); });
 
 if (qs.has("run")) { enterHunt("…"); watch(qs.get("run")); }
-else if (qs.has("demo")) startDemo();
+else if (qs.has("demo") && !qs.has("hero")) startDemo();
 
 (function loop() { requestAnimationFrame(loop); drawFx(); placeTags(); })();
 window.__S = S; window.__swarm = swarm;
