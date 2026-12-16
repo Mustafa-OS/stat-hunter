@@ -8,6 +8,7 @@ Built for the Pre-Christmas Hack (General track: *best AI agent built using Moda
 
 **Try it:** https://mustafa-o-suleman--stat-hunter-web.us-east.modal.run
 - [`?demo`](https://mustafa-o-suleman--stat-hunter-web.us-east.modal.run/?demo) replays a real run (recorded 16 Dec 2026, 4 minutes, 125 Modal containers), with the long waits shortened.
+- Pressing a sport tile deals a specific niche question ("Is a stumping more likely on the ball after a wide?"), a new one on every press, and the page takes on that sport's colours. The lead tests your exact question first, then hunts the niches around it.
 - Typing a theme and pressing **Start the hunt** runs a live hunt on Modal (about 4 minutes). Live hunts cost real API credit, so the public page runs one at a time, at most 4 an hour and 12 a day; if one is already running you join it, and if the cap is reached it plays the recording instead.
 
 ![The landing page: three sports, their leagues and the data behind each](docs/img/hero.jpg)
@@ -36,7 +37,7 @@ The league logos on the page are trademarks of their owners and only show which 
 
 ## What it found today
 
-Five real hunts on 16 Dec 2026. Every number below came from SQL over the data, and every card cleared the luck bar, the season test and the skeptic.
+Six real hunts on 16 Dec 2026. Every number below came from SQL over the data, and every card cleared the luck bar, the season test and the skeptic.
 
 **"Anything. Surprise me."**: 106 questions tested in 125 Modal containers, 3 published.
 
@@ -110,6 +111,13 @@ Analysts must return a fixed shape (`grp, season_year, n, successes` or `n, tota
 | Cricket | **Boundaries halve on the first ball after the powerplay.** | 17.5% of last powerplay balls go for four or six, 8.9% of the first balls of over 7 (9.6k each, men's T20Is and IPL). | 21 of 22 seasons |
 | Cricket | **Run outs quadruple on the final ball of an ODI innings.** | 7.4% vs 1.8% for balls 1-5 of the 50th over (2.2k vs 11k balls). | 24 of 25 seasons |
 | Cricket | **Stumpings are 70% more common in women's T20Is.** | 5.1% vs 3.0% of wickets. | 16 of 18 seasons |
+
+**"Cricket: Is a stumping more likely on the ball after a wide?"**: one specific question, dealt by pressing the Cricket tile. The lead tested it first in 6 variants (men's T20, ODIs, Tests, women's, spin only), then sent 5 scouts to the neighbouring niches. 36 questions tested in 49 Modal containers. The answer came out the other way: a stumping is about half as likely after a wide, and in men's T20 the gap is explained by pace bowlers bowling most of the wides. Replay: [`?demo=142537-597f`](https://mustafa-o-suleman--stat-hunter-web.us-east.modal.run/?demo=142537-597f).
+
+| | Finding | Numbers | Same direction |
+|---|---|---|---|
+| Cricket | **After a wide, stumpings halve in women's cricket.** | 0.10% vs 0.22% of balls (39k vs 794k), and it held when comparing balls within the same over. | 19 of 21 seasons |
+| Cricket | **Hit for six, ODI bowlers spray the next one wide.** | 2.60% wides on the next ball vs 2.28% after a dot (18k vs 758k balls). | 18 of 25 seasons |
 
 ## Architecture
 
