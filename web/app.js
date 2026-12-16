@@ -231,15 +231,23 @@ function placeTags() {
   // keep tags from sitting on top of each other: push down in order of y
   want.sort((a, b) => a.y - b.y);
   let floor = -1e9;
-  for (const w of want) { const top = Math.max(w.y - w.h / 2, floor + 6); floor = top + w.h; w.t.style.left = px(w.x); w.t.style.top = px(top + w.h / 2); }
+  for (const w of want) { w.top = Math.max(w.y - w.h / 2, floor + 6); floor = w.top + w.h; }
+  // then keep the stack above the lanes: walk back up from the bottom limit
+  const lanes = $("lanes"), limit = (lanes && !lanes.classList.contains("gone") ? lanes.getBoundingClientRect().top : innerHeight) - 8;
+  let ceiling = limit;
+  for (let i = want.length - 1; i >= 0; i--) { const w = want[i]; w.top = Math.min(w.top, ceiling - w.h); ceiling = w.top - 6; }
+  for (const w of want) { w.t.style.left = px(w.x); w.t.style.top = px(w.top + w.h / 2); }
 }
 function shortQ(q) { const s = q.question || ""; return s.length > 90 ? s.slice(0, 88) + "…" : s; }
 function refreshTags() {
   // show the strongest passing findings, the ones under cross-examination, the killed and the published
-  const passing = [...S.Q.values()].filter((q) => q.res && q.res.pass && !q.killed && !q.card)
-    .sort((a, b) => Math.abs(b.res.lift) - Math.abs(a.res.lift)).slice(0, 4);
-  const keep = new Set(passing.map((q) => q.id));
-  for (const q of S.Q.values()) if (q.card || q.killed || q.examining) keep.add(q.id);
+  // at most MAXTAG at once, in priority: cards, then those on trial, the latest killed, then the strongest passing
+  const MAXTAG = 6, all = [...S.Q.values()].filter((q) => q.res);
+  const cards = all.filter((q) => q.card);
+  const trial = all.filter((q) => q.examining && !q.card).slice(0, 4);
+  const killed = all.filter((q) => q.killed).sort((a, b) => (b.verdictAt || 0) - (a.verdictAt || 0)).slice(0, 2);
+  const passing = all.filter((q) => q.res.pass && !q.killed && !q.card && !q.examining).sort((a, b) => Math.abs(b.res.lift) - Math.abs(a.res.lift));
+  const keep = new Set([...cards, ...trial, ...killed, ...passing].slice(0, Math.max(MAXTAG, cards.length)).map((q) => q.id));
   for (const id of [...tags.keys()]) if (!keep.has(id)) dropTag(id);
   for (const id of keep) {
     const q = S.Q.get(id);
@@ -382,7 +390,7 @@ function apply(e) {
       if (!q) break;
       jobBack(e.id, true);
       q.examining = false;
-      q.killed = e.survived === false;
+      q.killed = e.survived === false; q.verdictAt = performance.now();
       q.survived = e.survived;
       q.verdict = e;
       if (q.res) placeResult(q);
