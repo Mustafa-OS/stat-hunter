@@ -470,3 +470,7 @@ a.brand:hover img.mark { transform: rotate(90deg); }
   .st-logos .lg.txt { font-size: 11px; }
   .hero-team { display: none; }
 }
+/* niche angles under the lead's scout decision */
+.feed .angles { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
+.feed .angles .m { font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); margin-right: 4px; }
+.feed .angles .ang { font-family: var(--font-mono); font-size: 12px; color: var(--text); border: 1px solid var(--line-2, rgba(255,255,255,.16)); border-radius: 999px; padding: 3px 9px; background: rgba(255,255,255,.04); }

@@ -43,7 +43,7 @@ worker = dict(image=image, secrets=secrets, volumes={"/data": data.read_only()},
 def scout_fn(job: dict) -> list:
     import agents
     try:
-        return agents.scout(job["sport"], job["brief"], job["n"])
+        return agents.scout(job["sport"], job["brief"], job["n"], job.get("angle", ""))
     except Exception as e:  # noqa: BLE001
         return {"error": str(e)}
 

@@ -9,17 +9,45 @@ from sqlrun import run_sql
 from stats import evaluate
 
 # ------------------------------------------------------------------ scout
-SCOUT_SYSTEM = """You are a scout for Stat Hunter, an agent that finds sports stats nobody has noticed.
+SCOUT_SYSTEM = """You are a scout for Stat Hunter, an AI research desk that finds sports stats nobody has said on air.
 You get the schema of a real {sport} database and a brief from the lead. Propose testable questions.
 
 A good question:
 - compares two groups on one outcome, so it can be answered with data in this database (check the columns exist);
+- is NICHE: the kind of thing only a die-hard, a commentator's researcher or a stats nerd would think to check.
+  Pin it to an exact situation: a specific ball, over, minute band, scoreline, zone, shot type, dismissal type, venue type,
+  kick-off slot, format, gender, season stretch or game state. "Do teams score more late in games?" is too broad;
+  "Is the fifth ball of the 19th over more likely to take a wicket than the sixth?" is the level we want;
 - would make a fan say "wait, really?" whichever way it comes out;
-- is specific: name the situation, the outcome and the comparison group;
-- is NOT already common knowledge (no "home teams win more", "teams with more shots score more", "batting averages are higher in T20 powerplays").
-Spread your questions across different tables and kinds of situation. No two questions about the same idea.
+- is NOT common knowledge (no "home teams win more", "teams with more shots score more", "batting is easier in the powerplay");
+- still has enough rows: the narrower group needs at least a few hundred cases across the seasons, so don't slice so thin it can't be tested.
+Spread your questions across different tables and situations. No two questions about the same idea.
+
+Niche angles this database can answer:
+{niche}
 
 {schema}"""
+
+NICHE = {
+    "cricket": """- the exact ball: ball_in_over 1..6, the ball after a wide or no-ball (free hit in limited overs), the ball after a dot/four/six, the last ball of an over or innings
+- rare dismissals: stumped, caught and bowled, hit wicket, run out of the non-striker; which formats, overs or genders they cluster in
+- the over itself: the 7th over after the powerplay, the 16th-20th, maidens, the first over of a new bowler, the same bowler twice in a row
+- toss and venue: winning the toss and fielding at specific grounds or day-night formats, chasing under lights in the IPL
+- men vs women, IPL vs T20I, Test innings 1-4, day 1 vs day 5 style splits, World Cup events vs bilateral series
+- extras: wides and no-balls under pressure, byes and leg-byes against spin-heavy phases""",
+    "football": """- scorelines: exact half-time scores (1-1, 2-0, 0-1 away) and what they turn into; comebacks from specific deficits
+- kick-off slots (12:30, 15:00, 17:30, 20:00, 20:45) and midweek vs weekend; early-season vs run-in; the final matchday
+- referees: card and penalty-style tendencies of named referees, cards for away vs home sides under specific officials
+- odds vs reality: where bookmakers' implied chances are wrong (heavy favourites away, draws priced at given odds, specific leagues)
+- discipline: a red card side, yellow counts, fouls vs corners, how often a team with fewer shots wins in each league
+- attendance: big vs small crowds, empty-stadium seasons (2020/21) against the rest""",
+    "nba": """- shot types: action_type (floaters, hook shots, fadeaways, step-backs, putbacks, alley-oops, bank shots) and how they change by quarter or zone
+- court geography: left vs right corner 3, side of the floor, exact distance bands, backcourt heaves
+- the clock: secs_left in a quarter (last 5 seconds, buzzer), quarter 1 vs 4, overtime
+- schedule: rest_days (back-to-backs, 3+ days off), road trips, playoffs vs regular season
+- positions: centres shooting threes, guards in the restricted area, bench vs starters, minutes bands
+- box-score quirks: games with 0 free throws, triple-double-ish lines, plus-minus of players who foul out, turnovers vs assists""",
+}
 
 SCOUT_SCHEMA = {
     "type": "object", "additionalProperties": False, "required": ["questions"],
@@ -32,9 +60,12 @@ SCOUT_SCHEMA = {
 }
 
 
-def scout(sport: str, brief: str, n: int) -> list[dict]:
-    out, _ = ask_json(SCOUT_SYSTEM.format(sport=sport, schema=sport_schema(sport)),
-                      f"Lead's brief: {brief}\n\nPropose exactly {n} questions.", SCOUT_SCHEMA, effort="low")
+def scout(sport: str, brief: str, n: int, angle: str = "") -> list[dict]:
+    ask = f"Lead's brief: {brief}\n"
+    if angle:
+        ask += f"Your angle (stay inside it, go deep): {angle}\n"
+    out, _ = ask_json(SCOUT_SYSTEM.format(sport=sport, niche=NICHE.get(sport, ""), schema=sport_schema(sport)),
+                      ask + f"\nPropose exactly {n} questions.", SCOUT_SCHEMA, effort="low")
     return [{"sport": sport, **q} for q in out["questions"][:n]]
 
 

@@ -71,7 +71,12 @@ Your goal: publish 3 to 5 stat cards that are
 1. REAL: they clear the luck bar and survive the skeptic;
 2. NEW: not already well known;
 3. SURPRISING: a fan would say "wait, really?" and want to share it.
-Aim for at least one card per sport if the data allows. Never publish something that failed a check: the publish tool will refuse it anyway.
+Aim for at least one card per sport if the data allows.
+
+ONE SPORT: if the hunt names a single sport (e.g. "Cricket: ..."), spend the whole hunt on that sport and go niche.
+Scout only that sport, about 30-40 questions, split over 4-6 sharply different `angles` (one scout container each), each angle a corner of the game
+that only a die-hard would think about (a specific ball or over, a rare dismissal, a shot type, a kick-off slot, a referee, a scoreline...).
+Follow-ups should drill even deeper into whatever looks alive. Publish 3-5 cards from that sport only, each about a different niche. Never publish something that failed a check: the publish tool will refuse it anyway.
 
 The luck bar: every question tested in this run raises the bar for all of them (Benjamini-Hochberg false discovery control across every test).
 Testing junk makes real findings harder to prove, so be choosy, but you need volume to find gold: about 25-35 questions per sport is right for the first wave.
@@ -142,19 +147,25 @@ def make_lead(run: Run, fan: Callable[[str, list], list]):
                 + (f" | flags: {'; '.join(f['flags'])}" if f["flags"] else ""))
 
     @beta_tool
-    def scout(sports: list[Sport], brief: str, per_sport: int, why: str) -> str:
-        """Send one scout per sport to propose testable questions from that sport's database.
+    def scout(sports: list[Sport], brief: str, per_sport: int, why: str, angles: list[str] | None = None) -> str:
+        """Send scouts to propose testable questions from each sport's database. Each scout runs in its own Modal container.
 
         Args:
             sports: which sports to scout.
             brief: what kinds of questions to look for. Specific themes beat 'anything interesting'.
-            per_sport: how many questions per sport (max 40).
+            per_sport: how many questions per sport in total (max 40), split across the angles.
             why: one plain sentence for the audience on what you decided and why.
+            angles: optional. Several narrow, different angles (e.g. "rare dismissals: stumpings, hit wicket, caught and bowled").
+                One scout per angle per sport, each going deep on its own niche. Use 4-6 when the hunt is about one sport.
         """
-        step = decide("scout", why, sports=sports, brief=brief)
-        per = max(3, min(int(per_sport), 40))
-        jobs = [{"sport": s, "brief": brief, "n": per} for s in sports]
-        run.emit("modal", step=step, what=f"{len(jobs)} scouts read the {', '.join(sports)} databases", containers=len(jobs), job="scout")
+        step = decide("scout", why, sports=sports, brief=brief, angles=angles or [])
+        total = max(3, min(int(per_sport), 40))
+        angles = [a for a in (angles or []) if a and a.strip()][:6] or [""]
+        per = max(3, round(total / len(angles)))
+        jobs = [{"sport": s, "brief": brief, "n": per, "angle": a} for s in sports for a in angles]
+        what = (f"{len(jobs)} scouts read the {', '.join(sports)} databases" if len(angles) == 1
+                else f"{len(jobs)} scouts, one per angle, read the {', '.join(sports)} database{'s' if len(sports) > 1 else ''}")
+        run.emit("modal", step=step, what=what, containers=len(jobs), job="scout")
         made = []
         for res in fan("scout", jobs):
             if isinstance(res, dict) and res.get("error"):

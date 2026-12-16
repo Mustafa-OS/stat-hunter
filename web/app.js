@@ -295,7 +295,7 @@ function counters() {
 /* ------------------------------------------------------------------ the agent team (header) */
 const AGENTS = [
   { key: "lead", name: "Lead", what: "Plans the hunt and makes every call: which sports to scout, which questions to test, which near misses to sharpen, what to cross-examine and fact-check, what to publish and when to stop.", how: "Claude with seven tools. It runs as one long job on Modal and explains every decision." },
-  { key: "scout", name: "Scouts", what: "Read one sport's database (tables, columns, sample rows) and propose questions worth testing.", how: "One Claude agent per sport, each in its own Modal container." },
+  { key: "scout", name: "Scouts", what: "Read one sport's database (tables, columns, sample rows) and propose questions worth testing.", how: "One Claude agent per sport, or per niche angle when the hunt is about one sport, each in its own Modal container." },
   { key: "analyst", name: "Analysts", what: "Turn one question into SQL, run it read-only over millions of rows, and repair their own query when it fails. They never do the maths: the numbers come from the query.", how: "One Claude agent per question, each in its own Modal container (2 CPU, 4 GB). Up to 120 at once." },
   { key: "skeptic", name: "Skeptics", what: "Name the most likely boring explanation for a finding (team strength, game state, era) and run a control query that holds it fixed. If the effect collapses, the finding dies.", how: "One Claude agent per finding, each in its own Modal container." },
   { key: "checker", name: "Fact-checkers", what: "Search the web to see whether a finding is already known.", how: "One Claude agent per finding with web search, each in its own Modal container." },
@@ -403,7 +403,7 @@ function agentLog(key) {
   let body = "", count = "";
   if (key === "lead") {
     count = `${S.trace.length} decisions`;
-    body = S.trace.map((t) => `<div class="log-step"><span class="n mono">${String(t.step).padStart(2, "0")}</span><div><span class="tool">${TOOL_WORD[t.tool] || t.tool}</span><p>${esc(t.why || "")}</p>${t.modal ? `<span class="m">→ Modal: ${esc(t.modal.what)} (${fmtN(t.modal.containers)} containers)</span>` : ""}${t.back.length ? `<span class="m">← ${t.back.map(esc).join(" · ")}</span>` : ""}</div></div>`).join("");
+    body = S.trace.map((t) => `<div class="log-step"><span class="n mono">${String(t.step).padStart(2, "0")}</span><div><span class="tool">${TOOL_WORD[t.tool] || t.tool}</span><p>${esc(t.why || "")}</p>${t.angles ? `<span class="m">Angles: ${t.angles.map(esc).join(" · ")}</span>` : ""}${t.modal ? `<span class="m">→ Modal: ${esc(t.modal.what)} (${fmtN(t.modal.containers)} containers)</span>` : ""}${t.back.length ? `<span class="m">← ${t.back.map(esc).join(" · ")}</span>` : ""}</div></div>`).join("");
   } else if (key === "scout") {
     const first = all.filter((q) => !q.follow), follow = all.filter((q) => q.follow);
     count = `${first.length} questions proposed${follow.length ? ` · ${follow.length} follow-ups by the lead` : ""}`;
@@ -550,6 +550,11 @@ function apply(e) {
       agent("lead", { step: e.step, status: (LEAD_SAYS[e.tool] || (() => e.tool))(e) });
       const it = feed("A", "", { big: true, keep: 3 });
       litWords(it, e.why || "", `<span class="tool">${TOOL_WORD[e.tool] || e.tool}</span>`);
+      if (e.angles && e.angles.length > 1) {
+        const short = (x) => { const t = String(x).split(/[:(;]| - /)[0].trim(); return t.length > 38 ? t.slice(0, 36) + "…" : t; };
+        it.insertAdjacentHTML("beforeend", `<div class="angles"><span class="m">${e.angles.length} niche angles, one scout each:</span>${e.angles.map((x) => `<span class="ang" title="${esc(x)}">${esc(short(x))}</span>`).join("")}</div>`);
+        S.trace[S.trace.length - 1].angles = e.angles;
+      }
       $("laneAn").textContent = `step ${e.step}`;
       if (e.tool === "cross_examine" || e.tool === "fact_check") (e.ids || []).forEach((id) => { const q = S.Q.get(id); if (q) q.examining = true; });
       refreshTags(); teamTick();
