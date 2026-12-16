@@ -18,7 +18,7 @@ Built for the Pre-Christmas Hack (General track: *best AI agent built using Moda
 
 ## What it found today
 
-Two real hunts on 16 Dec 2026. Every number below came from SQL over the data, and every card cleared the luck bar, the season test and the skeptic.
+Three real hunts on 16 Dec 2026. Every number below came from SQL over the data, and every card cleared the luck bar, the season test and the skeptic.
 
 **"Anything. Surprise me."**: 106 questions tested in 125 Modal containers, 3 published.
 
@@ -35,7 +35,17 @@ Two real hunts on 16 Dec 2026. Every number below came from SQL over the data, a
 | Football | **When the bookies can't separate two teams, a red card is 34% more likely.** | 20.6% vs 15.4% of matches (3.6k vs 9.2k). | 24 of 25 seasons |
 | Football | **Bookies slightly underrate Europe's giant clubs** rather than overrate them. The fact-checker found this in academic work, and the card says so. | Giants win 2.1 points more often than their odds imply (12k matches). | 21 of 25 seasons |
 
-Kick-off times turned out to be the myth: lunchtime, Monday-night and evening slots made no reliable difference. Both runs' full traces are in `web/runs/`, and the page can replay either one.
+Kick-off times turned out to be the myth: lunchtime, Monday-night and evening slots made no reliable difference.
+
+**"Anything. Surprise me."**, second run: 113 questions tested in 141 Modal containers over 22 decisions by the lead. The skeptics held 7 and explained away 11. The fact-checkers found 6 of the 7 survivors already reported, so the football findings were dropped and two cards carry an "already known" badge.
+
+| | Finding | Numbers | Same direction |
+|---|---|---|---|
+| Cricket | **The first ball of a new spell rarely takes a wicket.** New, according to the fact-checker. | 4.6% vs 5.2% of balls (157k vs 778k). Against the first ball of overs that continue a spell, 70% of the gap remains. | 21 of 23 seasons |
+| Cricket | **After a six, the next ball is the most dangerous.** The first run found this too, independently. | 6.2% vs 4.8% of balls. In death overs only, 87% of the gap remains. | 21 of 23 seasons |
+| NBA | **Same shooter, same game: mid-range jumpers fade by the fourth quarter.** | 38.5% vs 40.9% (234k vs 299k shots). The gap grows when the same player is compared with himself in the same game. | 21 of 22 seasons |
+
+All three runs' full traces are in `web/runs/`, and the page can replay any of them (`?demo=130212-0b4d` for the second run).
 
 ## What the agent decides, what runs on Modal, what comes back
 
