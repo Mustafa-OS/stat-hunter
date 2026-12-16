@@ -205,7 +205,8 @@ def make_lead(run: Run, fan: Callable[[str, list], list]):
             run.emit("result", step=step, id=hid, sport=r["sport"], ok=r.get("ok", False), error=r.get("error", ""),
                      metric=r.get("metric"), metric_kind=r.get("kind"), focus_label=r.get("focus_label"), baseline_label=r.get("baseline_label"),
                      focus=f.get("focus"), baseline=f.get("baseline"), n_focus=f.get("n_focus"), n_baseline=f.get("n_baseline"),
-                     lift=f.get("lift"), p=f.get("p"), consistency=f.get("consistency"), tries=r.get("tries"), secs=r.get("secs"))
+                     lift=f.get("lift"), p=f.get("p"), consistency=f.get("consistency"), tries=r.get("tries"), secs=r.get("secs"),
+                     sql=(r.get("sql") or "")[:2500], attempts=[{"error": (a.get("error") or "")[:300]} for a in (r.get("attempts") or [])][:3])
         rebar()
         passed = [H[i] for i in tested if H[i].get("passed")]
         run.emit("back", step=step, summary=f"{ok_n}/{len(todo)} answered; {len(passed)} clear the bar so far")

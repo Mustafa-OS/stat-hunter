@@ -146,6 +146,10 @@ def cross_examine(r: dict, max_tries: int = 2) -> dict:
     prompt = (f"Question: {r['question']}\nMetric: {r['metric']} ({r['kind']}); focus = {r['focus_label']}, baseline = {r['baseline_label']}\n"
               f"Result: focus {f['focus']:.4g} (n={f['n_focus']:,}) vs baseline {f['baseline']:.4g} (n={f['n_baseline']:,}), p={f['p']:.2g}\n"
               f"SQL:\n{r['sql']}")
+    if r.get("doubt"):
+        prompt += ("\n\nA reader doubts this finding. Their suspicion, in their words: \"" + str(r["doubt"])[:300] + "\"\n"
+                   "Test THAT suspicion: state it precisely as your explanation and write the control that holds it fixed. "
+                   "If this data can't test it directly, say so in the explanation and test the closest thing it can.")
     msgs, err = None, ""
     for _ in range(max_tries):
         try:

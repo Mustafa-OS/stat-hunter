@@ -28,6 +28,14 @@
         <button>Fatigue, travel and back-to-backs</button>
         <button>Things referees and umpires do</button>
       </div>
+      <div class="hero-team" id="heroTeam">
+        <div><b>Lead</b><span>plans the hunt, makes every call</span></div><i>→</i>
+        <div><b>Scouts</b><span>propose questions</span></div><i>→</i>
+        <div><b>100+ analysts</b><span>write and run the SQL</span></div><i>→</i>
+        <div><b>Skeptics</b><span>try to explain it away</span></div><i>→</i>
+        <div><b>Fact-checkers</b><span>search the web</span></div>
+      </div>
+      <div class="hero-note">Every agent is Claude, and every one runs in its own Modal container.</div>
       <div class="hero-row">
         <button class="btn ghost sm" id="demoBtn">Watch a recorded hunt</button>
       </div>
@@ -36,15 +44,8 @@
 
   <!-- header -->
   <header id="hdr" class="gone">
-    <div class="brand"><span class="mark"></span>Stat Hunter</div>
-    <div class="runprompt" id="runPrompt"></div>
-    <div class="counters">
-      <div class="counter"><div class="val mono" id="cQ">0</div><div class="lab eyebrow">Questions</div></div>
-      <div class="counter"><div class="val mono" id="cC">0</div><div class="lab eyebrow">Modal containers</div></div>
-      <div class="counter"><div class="val mono" id="cT">0</div><div class="lab eyebrow">Tested</div></div>
-      <div class="counter"><div class="val mono" id="cP">0</div><div class="lab eyebrow">Still standing</div></div>
-      <div class="counter hot"><div class="val mono" id="cK">0</div><div class="lab eyebrow">Cards</div></div>
-    </div>
+    <div class="brand-col"><div class="brand"><span class="mark"></span>Stat Hunter</div><div class="runprompt" id="runPrompt"></div></div>
+    <div class="team" id="team"></div>
     <div class="clock"><span class="live-dot" id="liveDot"></span><span id="clock">0:00</span></div>
   </header>
 
@@ -53,7 +54,7 @@
 
   <!-- three lanes -->
   <section id="lanes" class="gone">
-    <div class="lane" id="laneA"><div class="lane-h"><span class="eyebrow"><span class="dot"></span>The agent decides</span><span class="eyebrow" id="laneAn"></span></div><div class="feed" id="feedA"></div></div>
+    <div class="lane" id="laneA"><div class="lane-h"><span class="eyebrow"><span class="dot"></span>The lead agent decides</span><span class="eyebrow" id="laneAn"></span></div><div class="feed" id="feedA"></div></div>
     <div class="lane" id="laneB"><div class="lane-h"><span class="eyebrow"><span class="dot"></span>Runs on Modal</span><span class="eyebrow" id="laneBn"></span></div><div class="feed" id="feedB"></div></div>
     <div class="lane" id="laneC"><div class="lane-h"><span class="eyebrow"><span class="dot"></span>What comes back</span><span class="eyebrow" id="laneCn"></span></div><div class="feed" id="feedC"></div></div>
   </section>

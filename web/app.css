@@ -184,3 +184,103 @@ body { background: radial-gradient(1200px 700px at 70% 20%, #121216 0%, var(--bg
 .grave-item .s { font: 500 10px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-3); margin-right: 8px; }
 .res-actions { display: flex; gap: 10px; margin-top: 18px; }
 .cx-skeptic .ctl { display: block; margin-top: 6px; font-size: 12px; color: var(--text-3); }
+
+/* ---------------- the agent team (header) ---------------- */
+.brand-col { display: grid; gap: 3px; min-width: 0; flex: 1; }
+.brand-col .runprompt { font-size: 15px; flex: none; }
+.team { display: flex; align-items: center; gap: 6px; flex: none; }
+.team .arrow { color: var(--text-3); font-size: 12px; opacity: 0.6; }
+.agent { position: relative; width: 158px; padding: 7px 11px 8px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,0.015);
+  transition: border-color 300ms var(--ease-out), background 300ms var(--ease-out), box-shadow 300ms var(--ease-out); cursor: default; outline: none; }
+.agent.cards { width: 150px; }
+.ag-top { display: flex; align-items: center; gap: 7px; }
+.ag-top .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); opacity: 0.5; flex: none; }
+.ag-name { font: 500 13px var(--font-ui); color: var(--text-3); white-space: nowrap; }
+.ag-n { margin-left: auto; font: 500 11px var(--font-mono); color: var(--text-3); }
+.ag-n.hot { color: var(--accent); font-size: 14px; }
+.ag-st { margin-top: 3px; font: 400 11px var(--font-mono); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.agent.used .ag-name { color: var(--text); }
+.agent.used .ag-n, .agent.used .ag-st { color: var(--text-2); }
+.agent.used .dot { background: var(--text-2); opacity: 1; }
+.agent.on { border-color: color-mix(in oklab, var(--accent) 55%, transparent); background: color-mix(in oklab, var(--accent) 7%, transparent); box-shadow: 0 0 22px var(--accent-soft); }
+.agent.on .dot { background: var(--accent); box-shadow: 0 0 10px var(--accent-glow); animation: pulse 1.2s infinite; }
+.agent.on .ag-st { color: var(--text); }
+.agent.cards.on { border-color: var(--accent); }
+.ag-pop { position: absolute; top: calc(100% + 10px); left: 50%; transform: translate(-50%, -4px); width: 300px; padding: 14px 16px; border-radius: 14px;
+  background: #121216; border: 1px solid var(--line-strong); box-shadow: 0 24px 60px rgba(0,0,0,0.5); opacity: 0; pointer-events: none;
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); z-index: 9; }
+.ag-pop b { font: 500 14px var(--font-ui); }
+.ag-pop p { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-2); white-space: normal; }
+.ag-pop p.m { font: 400 12px/1.5 var(--font-mono); color: var(--text-3); }
+.agent:hover .ag-pop, .agent:focus .ag-pop { opacity: 1; transform: translate(-50%, 0); }
+.film .ag-pop { display: none; }
+
+/* hero: the team in one line */
+.hero-team { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.hero-team > div { display: grid; gap: 3px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,0.02); text-align: left; min-width: 120px; }
+.hero-team b { font: 500 14px var(--font-ui); color: var(--text); }
+.hero-team span { font-size: 12px; color: var(--text-3); line-height: 1.35; max-width: 150px; }
+.hero-team > i { align-self: center; color: var(--text-3); font-style: normal; }
+.hero-note { font: 400 13px var(--font-mono); color: var(--text-3); margin-top: -12px; }
+
+/* hovering a question cluster; tags are clickable */
+.tag { pointer-events: auto; cursor: pointer; }
+.tag.hover { pointer-events: none; animation: none; transition: none; z-index: 7; }
+body.film .tag { cursor: none; }
+
+/* inspect one question */
+.detail-in.one { grid-template-columns: min(680px, 92vw); }
+.detail-in.one .card-x { width: auto; }
+.st.good { color: var(--good); } .st.bad { color: var(--bad); } .st.star { color: var(--accent); }
+.qnums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.qnums > div { display: grid; gap: 4px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,0.02); }
+.qnums b { font: 500 24px var(--font-mono); letter-spacing: -0.02em; }
+.qnums .m { font: 400 11px var(--font-mono); color: var(--text-3); }
+.qtrail { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; counter-reset: s; }
+.qtrail li { position: relative; padding-left: 30px; font-size: 14px; line-height: 1.5; color: var(--text-2); counter-increment: s; }
+.qtrail li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line-strong);
+  font: 500 10px/20px var(--font-mono); text-align: center; color: var(--text-3); }
+.qtrail b { color: var(--text); font-weight: 500; margin-right: 4px; }
+
+/* the lead's trail on the results page */
+.trace { max-width: 1380px; margin: 56px auto 0; display: grid; gap: 4px; }
+.trace h3 { margin: 0; font-size: 34px; }
+.trace .sub { margin: 6px 0 18px; color: var(--text-2); max-width: 760px; line-height: 1.5; }
+.trace-head, .trace-row { display: grid; grid-template-columns: 44px 1.5fr 1fr 1fr; gap: 20px; }
+.trace-head { font: 500 10px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-3); padding: 0 0 8px; border-bottom: 1px solid var(--line); }
+.trace-row { padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.5; color: var(--text-2); }
+.trace-row .n { color: var(--text-3); font-size: 12px; padding-top: 2px; }
+.trace-row .tool { font: 500 11px var(--font-mono); color: var(--accent); }
+.trace-row p { margin: 3px 0 0; font: 400 17px/1.4 var(--font-display); color: var(--text); }
+.trace-row .m { display: block; font: 400 12px var(--font-mono); color: var(--text-3); margin-top: 3px; }
+.trace-row .acc { color: var(--accent); }
+
+/* challenge a card */
+.challenge { display: grid; gap: 10px; padding: 16px; border-radius: 16px; border: 1px solid color-mix(in oklab, var(--accent) 35%, var(--line)); background: color-mix(in oklab, var(--accent) 4%, transparent); }
+.ch-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.ch-chips button { all: unset; cursor: pointer; font: 400 12px var(--font-ui); color: var(--text-2); padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line-strong); }
+.ch-chips button:hover { color: var(--text); border-color: var(--text-3); }
+.ch-form { display: flex; gap: 8px; }
+.ch-form input { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: #0d0d10; color: var(--text); font: 400 14px var(--font-ui); outline: none; }
+.ch-form input:focus { border-color: var(--accent); }
+.ch-form .btn[disabled] { opacity: 0.5; pointer-events: none; }
+.ch-run { display: flex; align-items: center; gap: 10px; font: 400 13px var(--font-mono); color: var(--text-2); }
+.ch-run .m { margin-left: auto; color: var(--text-3); }
+.spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line-strong); border-top-color: var(--accent); animation: spin 800ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.ch-verdict { display: grid; gap: 8px; font-size: 14px; line-height: 1.5; color: var(--text-2); padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: #0d0d10; animation: rise 500ms var(--ease-out) both; }
+.ch-verdict.ok { border-color: color-mix(in oklab, var(--good) 45%, transparent); }
+.ch-verdict.bad { border-color: color-mix(in oklab, var(--bad) 45%, transparent); }
+.ch-verdict b { color: var(--text); font-weight: 500; }
+.ch-verdict b.ok { color: var(--good); } .ch-verdict b.no { color: var(--bad); }
+.ch-verdict p { margin: 0; } .ch-verdict .m { font: 400 12px var(--font-mono); color: var(--text-3); }
+.ch-nums { display: flex; gap: 16px; flex-wrap: wrap; font: 400 12px var(--font-mono); color: var(--text-2); }
+.ch-nums b { color: var(--text); } .ch-nums i { color: var(--text-3); font-style: normal; }
+.ch-verdict summary { cursor: pointer; font: 400 12px var(--font-mono); color: var(--text-3); }
+@media (max-width: 1300px) { .agent { width: 128px; } .agent .ag-st { font-size: 10px; } }
+@media (max-width: 1250px) {
+  .team .arrow, .ag-st { display: none; }
+  .agent, .agent.cards { width: auto; padding: 6px 10px; }
+  .ag-n { margin-left: 6px; }
+}
+@media (max-width: 860px) { .team { display: none; } }

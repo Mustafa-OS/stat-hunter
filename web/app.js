@@ -45,7 +45,7 @@ swarm.setKinds((i) => (i % 3 === 0 ? K.BASE : K.DIM));
 const S = {
   Q: new Map(), order: [], bySport: { football: [], cricket: [], nba: [] },
   bar: 0, ps: [], tested: 0, containers: 0, cards: [], done: null, t: 0, started: false,
-  jobs: [], jobDone: 0, jobKind: "", busy: new Set(), steps: 0,
+  jobs: [], jobDone: 0, jobKind: "", busy: new Set(), steps: 0, trace: [],
 };
 const SPORTS = ["football", "cricket", "nba"];
 const SPORT_NAME = { football: "Football", cricket: "Cricket", nba: "NBA" };
@@ -121,8 +121,8 @@ function buildStage() {
   geometry();
   stage.innerHTML = "";
   const heads = [
-    ["01", "The agent <b>decides</b>", "questions it chose to test"],
-    ["02", "Runs on <b>Modal</b>", "one container per analyst"],
+    ["01", "The agent <b>decides</b>", "the questions the lead chose to test"],
+    ["02", "Runs on <b>Modal</b>", `one container per agent · <span id="cC">${S.containers}</span> so far`],
     ["03", "What comes <b>back</b>", "every answer, against the luck bar"],
   ];
   heads.forEach(([n, t, sub], i) => {
@@ -213,7 +213,7 @@ function drawTrail() {
 const tags = new Map();
 function tagFor(q, cls, html) {
   let t = tags.get(q.id);
-  if (!t) { t = el("div", "tag"); document.body.append(t); tags.set(q.id, t); }
+  if (!t) { t = el("div", "tag"); t.onclick = () => inspect(S.Q.get(q.id)); document.body.append(t); tags.set(q.id, t); }
   t.className = `tag ${cls}`;
   t.innerHTML = html;
   return t;
@@ -276,10 +276,162 @@ function litWords(node, text, prefix = "") {
 }
 function clock(t) { const m = Math.floor(t / 60), s = Math.floor(t % 60); $("clock").textContent = `${m}:${String(s).padStart(2, "0")}`; }
 function counters() {
-  $("cQ").textContent = S.Q.size; $("cC").textContent = S.containers; $("cT").textContent = S.tested;
-  $("cP").textContent = [...S.Q.values()].filter((q) => q.res && q.res.pass && !q.killed).length;
-  $("cK").textContent = S.cards.length;
+  const set = (id, v) => { const e = $(id); if (e) e.textContent = v; };
+  set("cC", fmtN(S.containers)); set("cK", S.cards.length);
+  teamTick();
   SPORTS.forEach((s) => { const e = $(`sl-${s}`); if (e) e.textContent = S.bySport[s].length ? `${S.bySport[s].length}` : ""; });
+}
+
+
+/* ------------------------------------------------------------------ the agent team (header) */
+const AGENTS = [
+  { key: "lead", name: "Lead", what: "Plans the hunt and makes every call: which sports to scout, which questions to test, which near misses to sharpen, what to cross-examine and fact-check, what to publish and when to stop.", how: "Claude with seven tools. It runs as one long job on Modal and explains every decision." },
+  { key: "scout", name: "Scouts", what: "Read one sport's database (tables, columns, sample rows) and propose questions worth testing.", how: "One Claude agent per sport, each in its own Modal container." },
+  { key: "analyst", name: "Analysts", what: "Turn one question into SQL, run it read-only over millions of rows, and repair their own query when it fails. They never do the maths: the numbers come from the query.", how: "One Claude agent per question, each in its own Modal container (2 CPU, 4 GB). Up to 120 at once." },
+  { key: "skeptic", name: "Skeptics", what: "Name the most likely boring explanation for a finding (team strength, game state, era) and run a control query that holds it fixed. If the effect collapses, the finding dies.", how: "One Claude agent per finding, each in its own Modal container." },
+  { key: "checker", name: "Fact-checkers", what: "Search the web to see whether a finding is already known.", how: "One Claude agent per finding with web search, each in its own Modal container." },
+];
+const AG = Object.fromEntries(AGENTS.map((a) => [a.key, { launched: 0, running: 0, status: "waiting", n1: 0, n2: 0 }]));
+function buildTeam() {
+  $("team").innerHTML = AGENTS.map((a, i) => `${i ? '<span class="arrow">→</span>' : ""}<div class="agent" id="ag-${a.key}" tabindex="0">
+      <div class="ag-top"><span class="dot"></span><span class="ag-name">${a.name}</span><span class="ag-n" id="agn-${a.key}"></span></div>
+      <div class="ag-st" id="ags-${a.key}">waiting</div>
+      <div class="ag-pop"><b>${a.name}</b><p>${a.what}</p><p class="m">${a.how}</p></div></div>`).join("")
+    + `<span class="arrow">→</span><div class="agent cards" id="ag-cards"><div class="ag-top"><span class="ag-name">Cards</span><span class="ag-n hot" id="cK">0</span></div><div class="ag-st" id="ags-cards">none yet</div></div>`;
+}
+function agent(key, patch) { Object.assign(AG[key], patch); }
+function teamTick() {
+  const workers = ["scout", "analyst", "skeptic", "checker"];
+  AG.lead.thinking = S.started && !S.done && !workers.some((k) => AG[k].running > 0);
+  for (const a of AGENTS) {
+    const st = AG[a.key], box = $(`ag-${a.key}`);
+    if (!box) continue;
+    $(`agn-${a.key}`).textContent = a.key === "lead" ? (st.step ? `step ${st.step}` : "") : st.launched ? `×${st.launched}` : "";
+    $(`ags-${a.key}`).textContent = st.status;
+    box.classList.toggle("on", st.running > 0 || (a.key === "lead" && st.thinking));
+    box.classList.toggle("used", st.launched > 0 || (a.key === "lead" && S.steps > 0));
+  }
+  const cs = $("ags-cards");
+  if (cs) { cs.textContent = S.cards.length ? S.cards.map((c) => c.big_number).join(" · ") : S.done ? "none survived" : "none yet"; $("ag-cards").classList.toggle("on", S.cards.length > 0); }
+}
+const LEAD_SAYS = {
+  scout: () => "briefing the scouts", test: (e) => `testing ${(e.ids || []).length} questions`, add_questions: () => "writing follow-ups",
+  cross_examine: (e) => `${(e.ids || []).length} to the skeptics`, fact_check: (e) => `${(e.ids || []).length} to fact-check`,
+  publish: () => "publishing a card", finish: () => "stopping the hunt",
+};
+
+/* ------------------------------------------------------------------ hover and inspect any question */
+const hover = el("div", "tag hover"); hover.style.display = "none"; document.body.append(hover);
+function nearestQ(x, y) {
+  let best = null, bd = 1e9;
+  for (const q of S.Q.values()) for (const p of [q.pos, q.pool]) { if (!p) continue; const d = Math.hypot(p.x - x, p.y - y) - p.r; if (d < bd) { bd = d; best = q; } }
+  return bd < 8 ? best : null;
+}
+function qState(q) {
+  if (q.card) return ["star", "★ card"];
+  if (q.killed) return ["bad", "explained away"];
+  if (q.examining) return ["good", "on trial"];
+  if (!q.res) return ["", "waiting to be tested"];
+  if (!q.res.ok) return ["", "no clean answer"];
+  if (q.res.pass) return ["good", "clears the luck bar"];
+  return ["", "could be luck"];
+}
+addEventListener("pointermove", (ev) => {
+  if (!S.started || S.view === "results" || $("detail").classList.contains("on") || ev.target !== document.body) { hover.style.display = "none"; document.body.style.cursor = ""; return; }
+  const q = nearestQ(ev.clientX, ev.clientY);
+  document.body.style.cursor = q ? "pointer" : "";
+  if (!q) { hover.style.display = "none"; return; }
+  const [cls, st] = qState(q);
+  hover.className = `tag hover ${cls}`;
+  hover.innerHTML = `<span class="s">${SPORT_NAME[q.sport]} · ${st}</span><span class="q">${esc(shortQ(q))}</span><span class="v">click to see the agents' work</span>`;
+  hover.style.display = ""; hover.style.left = px(Math.min(ev.clientX + 14, innerWidth - 270)); hover.style.top = px(ev.clientY);
+});
+addEventListener("click", (ev) => {
+  if (!S.started || S.view === "results" || ev.target !== document.body) return;
+  const q = nearestQ(ev.clientX, ev.clientY);
+  if (q) inspect(q);
+});
+function inspect(q) {
+  if (!q) return;
+  if (q.card) return detail(q.card);
+  const r = q.res, kind = r && r.metric_kind === "rate" ? "pct" : "num";
+  const [cls, st] = qState(q);
+  const trail = [
+    q.follow ? ["Lead", "added this as a sharper follow-up to an earlier near miss."] : ["Scout", `proposed it after reading the ${SPORT_NAME[q.sport]} database.`],
+    r ? ["Analyst", `wrote the SQL and ran it in its own Modal container: ${r.tries || 1} ${r.tries > 1 ? "tries (it fixed its own query)" : "try"}, ${r.secs ?? "?"} s.`] : ["Analyst", "not tested yet."],
+    r && r.ok ? ["Luck bar", r.pass ? `cleared it: ${luck(r.p)} on its own, and still a discovery after allowing for every test in the run.` : `didn't clear it. ${luck(r.p)} sounds rare, but with ${fmtN(S.tested)} questions tested, results like this turn up by chance.`] : null,
+    q.verdict ? ["Skeptic", q.verdict.survived ? `tried to explain it away and failed. ${q.verdict.note || ""}` : q.verdict.survived === false ? `explained it away: ${(q.verdict.note || q.verdict.explanation || "").replace(/^mostly explained away:\s*/i, "")}` : q.verdict.note] : null,
+    q.novelty ? ["Fact-checker", `${q.novelty === "known" ? "found it already online" : q.novelty === "new" ? "couldn't find it anywhere" : "wasn't sure"}. ${q.noveltyNote || ""}`] : null,
+  ].filter(Boolean);
+  const d = $("detail");
+  d.innerHTML = `<div class="detail-in one"><div class="detail-side card-x">
+    <div class="eyebrow">${SPORT_NAME[q.sport]} · <span class="st ${cls}">${st}</span></div>
+    <div class="cx-head" style="font-size:26px">${esc(q.question)}</div>
+    ${q.hook ? `<p class="cx-text" style="font-style:italic">${esc(q.hook)}</p>` : ""}
+    ${r && r.ok ? `<div class="eyebrow">What came back</div><div class="qnums"><div><span class="m">${esc(r.focus_label || "focus")}</span><b>${fmtVal(r.focus, kind)}</b><span class="m">n = ${fmtN(r.n_focus)}</span></div><div><span class="m">${esc(r.baseline_label || "baseline")}</span><b>${fmtVal(r.baseline, kind)}</b><span class="m">n = ${fmtN(r.n_baseline)}</span></div><div><span class="m">${esc(r.metric || "")}</span><b>${r.lift >= 0 ? "+" : ""}${Math.round((r.lift || 0) * 100)}%</b><span class="m">${luck(r.p)}</span></div></div>` : r ? `<p class="cx-text">${esc(r.error || "The analyst couldn't get a clean answer.")}</p>` : ""}
+    <div class="eyebrow">Which agents worked on it</div>
+    <ol class="qtrail">${trail.map(([who, what]) => `<li><b>${who}</b> ${esc(what)}</li>`).join("")}</ol>
+    ${r && r.sql ? `<div class="eyebrow">The analyst's SQL</div><pre>${esc(r.sql)}</pre>` : ""}
+    ${r && r.attempts && r.attempts.length ? `<div class="eyebrow">Queries that failed first</div>${r.attempts.map((a) => `<p class="cx-text m">✗ ${esc(a.error)}</p>`).join("")}` : ""}
+    <div class="detail-actions"><button class="btn ghost sm" id="closeD">Close</button></div></div></div>`;
+  d.classList.add("on");
+  d.onclick = (ev) => { if (ev.target === d) d.classList.remove("on"); };
+  $("closeD").onclick = () => d.classList.remove("on");
+}
+
+/* ------------------------------------------------------------------ the lead's trail (results page) */
+function traceSection() {
+  const t = el("section", "trace");
+  const rows = S.trace.map((s) => `<div class="trace-row">
+      <span class="n mono">${String(s.step).padStart(2, "0")}</span>
+      <div><span class="tool">${TOOL_WORD[s.tool] || s.tool}</span><p>${esc(s.why || "")}</p></div>
+      <div>${s.modal ? `${esc(s.modal.what)}<span class="m">${fmtN(s.modal.containers)} container${s.modal.containers === 1 ? "" : "s"}</span>` : `<span class="m">no Modal workers: the lead does this itself</span>`}</div>
+      <div>${[...s.back.map((b) => esc(b)), ...s.cards.map((c) => `<span class="acc">★ ${esc(c)}</span>`)].join("<br>") || `<span class="m">—</span>`}</div></div>`).join("");
+  t.innerHTML = `<div><div class="eyebrow">The agent's trail</div><h3 class="display">How the lead ran this hunt.</h3>
+    <p class="sub">Every call the lead agent made, in its own words, what it sent to Modal, and what came back.</p></div>
+    <div class="trace-head"><span></span><span>The agent decides</span><span>Runs on Modal</span><span>What comes back</span></div>${rows}`;
+  return t;
+}
+
+/* ------------------------------------------------------------------ challenge a card: a live skeptic on Modal */
+const DOUBTS = {
+  cricket: ["It's just the death overs", "It's weaker teams", "It's the format, not the situation"],
+  football: ["It's just team strength", "It's the league", "Home advantage explains it"],
+  nba: ["It's just team strength", "Home advantage explains it", "The game changed over the years"],
+};
+function challengeBlock(c) {
+  return `<div class="challenge"><div class="eyebrow">Doubt it?</div>
+    <p class="cx-text">Tell the skeptic what you think explains it. A fresh skeptic agent starts in its own Modal container, writes a control query that tests your doubt, and runs it on the real data.</p>
+    <div class="ch-chips">${(DOUBTS[c.sport] || DOUBTS.nba).map((d) => `<button type="button">${esc(d)}</button>`).join("")}</div>
+    <form class="ch-form" id="chForm"><input id="chQ" maxlength="300" autocomplete="off" placeholder="I think it's because…" /><button class="btn sm" type="submit">Send a skeptic</button></form>
+    <div id="chOut"></div></div>`;
+}
+function wireChallenge(c) {
+  const f = $("chForm"); if (!f) return;
+  document.querySelectorAll(".ch-chips button").forEach((b) => b.onclick = () => { $("chQ").value = b.textContent; $("chQ").focus(); });
+  f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const doubt = $("chQ").value.trim(); if (!doubt) return;
+    const out = $("chOut"), btn = f.querySelector("button"); btn.disabled = true;
+    const steps = ["starting a fresh Modal container", "reading the original SQL", "turning your doubt into a control", "running the control over the data", "comparing the effect"];
+    const t0 = performance.now();
+    out.innerHTML = `<div class="ch-run"><span class="spin"></span><span id="chStep">${steps[0]}</span><span class="mono m" id="chT">0 s</span></div>`;
+    const tick = setInterval(() => { const s = (performance.now() - t0) / 1000; const e1 = $("chT"), e2 = $("chStep"); if (e1) e1.textContent = `${Math.floor(s)} s`; if (e2) e2.textContent = steps[Math.min(steps.length - 1, Math.floor(s / 4))]; }, 250);
+    try {
+      const r = await fetch(`${API}/api/challenge`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ card: c, doubt }) });
+      if (!r.ok) throw new Error(r.status === 429 ? "Challenges are capped right now. Try again later." : `The skeptic couldn't start (${r.status}).`);
+      const v = await r.json(), k = c.kind === "rate" ? "pct" : "num", ctl = v.controlled || {};
+      const head = v.survived ? `<b class="ok">✓ Your doubt doesn't explain it.</b> ${Math.round((v.effect_ratio || 0) * 100)}% of the effect is still there.`
+        : v.survived === false ? `<b class="no">✗ You may be right.</b> Only ${Math.round((v.effect_ratio || 0) * 100)}% of the effect survives the control.`
+        : `<b>? The skeptic couldn't test that.</b> ${esc(v.note || "")}`;
+      out.innerHTML = `<div class="ch-verdict ${v.survived ? "ok" : v.survived === false ? "bad" : ""}">${head}
+        ${v.explanation ? `<p>${esc(v.explanation)}</p>` : ""}${v.control ? `<p class="m">Control: ${esc(v.control)}</p>` : ""}
+        ${ctl.ok ? `<div class="ch-nums"><span>${esc(c.focus.label)} <b>${fmtVal(ctl.focus, k)}</b> <i>n = ${fmtN(ctl.n_focus)}</i></span><span>${esc(c.baseline.label)} <b>${fmtVal(ctl.baseline, k)}</b> <i>n = ${fmtN(ctl.n_baseline)}</i></span>${ctl.seasons_total ? `<span>same direction in <b>${ctl.seasons_agree} of ${ctl.seasons_total}</b> seasons</span>` : ""}</div>` : ""}
+        ${v.sql ? `<details><summary>The skeptic's control SQL</summary><pre>${esc(v.sql)}</pre></details>` : ""}
+        <span class="m">A skeptic agent ran this on Modal in ${v.secs ?? Math.round((performance.now() - t0) / 1000)} s.</span></div>`;
+    } catch (err) { out.innerHTML = `<div class="ch-verdict"><b>${esc(err.message)}</b></div>`; }
+    finally { clearInterval(tick); btn.disabled = false; }
+  };
 }
 
 /* ------------------------------------------------------------------ the event handler */
@@ -335,23 +487,30 @@ function apply(e) {
       break;
     case "decide": {
       S.steps++;
+      S.trace.push({ step: e.step, tool: e.tool, why: e.why, modal: null, back: [], cards: [] });
+      agent("lead", { step: e.step, status: (LEAD_SAYS[e.tool] || (() => e.tool))(e) });
       const it = feed("A", "", { big: true, keep: 3 });
       litWords(it, e.why || "", `<span class="tool">${TOOL_WORD[e.tool] || e.tool}</span>`);
       $("laneAn").textContent = `step ${e.step}`;
       if (e.tool === "cross_examine" || e.tool === "fact_check") (e.ids || []).forEach((id) => { const q = S.Q.get(id); if (q) q.examining = true; });
-      refreshTags();
+      refreshTags(); teamTick();
       break;
     }
     case "modal": {
       S.containers += e.containers || 0;
+      if (S.trace.length) S.trace[S.trace.length - 1].modal = { what: e.what, containers: e.containers || 0, job: e.job };
+      if (AG[e.job]) agent(e.job, { launched: AG[e.job].launched + (e.containers || 0), running: AG[e.job].running + (e.containers || 0),
+        status: { scout: "reading the data", analyst: `${AG.analyst.running + (e.containers || 0)} writing SQL`, skeptic: "seeking boring causes", checker: "searching the web" }[e.job] });
       modalLine = feed("B", `<span class="t">${e.job}</span>${esc(e.what)}<br><span class="m prog"></span>`, { keep: 4 });
       $("laneBn").textContent = `${S.containers} containers`;
       if (e.ids && e.ids.length) startJobs(e.ids, e.job);
       else { S.jobs = Array.from({ length: e.containers || 0 }, (_, i) => `_${e.job}${i}`); S.busy = new Set(S.jobs); S.jobDone = 0; drawCells(); }
-      updateModalLine();
+      updateModalLine(); counters();
       break;
     }
     case "hypotheses": {
+      if (e.follow_up) { agent("lead", { status: `added ${(e.items || []).length} follow-ups` }); if (S.trace.length) S.trace[S.trace.length - 1].back.push(`${(e.items || []).length} sharper questions added`); }
+      else agent("scout", { running: 0, status: `${S.Q.size + (e.items || []).length} questions` });
       (e.items || []).forEach((h) => addQuestion(h, e.follow_up));
       // scout containers are done: clear them
       S.jobs.forEach((id) => jobBack(id, true));
@@ -371,6 +530,8 @@ function apply(e) {
       if (e.ok && e.p !== null && e.p !== undefined) { S.ps.push(e.p); S.bar = bh(S.ps); }
       jobBack(e.id, e.ok);
       placeResult(q);
+      { const a = AG.analyst; a.running = Math.max(0, a.running - 1); if (e.tries > 1) a.n1++;
+        a.status = a.running ? `${a.running} running · ${fmtN(S.tested)} done` : `${fmtN(S.tested)} answered`; }
       counters();
       break;
     }
@@ -384,6 +545,7 @@ function apply(e) {
     }
     case "back":
       feed("C", `<span class="t">back</span>${esc(e.summary)}`, { keep: 4 });
+      if (S.trace.length) S.trace[S.trace.length - 1].back.push(e.summary);
       break;
     case "verdict": {
       const q = S.Q.get(e.id);
@@ -394,6 +556,8 @@ function apply(e) {
       q.survived = e.survived;
       q.verdict = e;
       if (q.res) placeResult(q);
+      { const a = AG.skeptic; a.running = Math.max(0, a.running - 1); if (e.survived) a.n1++; else if (e.survived === false) a.n2++;
+        a.status = a.running ? `${a.running} running · ${a.n1 + a.n2} done` : `${a.n1} held · ${a.n2} killed`; }
       feed("C", e.survived ? `<span class="ok">✓ holds up</span> ${esc(shortQ(q))}<br><span class="m">${esc(e.note || "")}</span>`
         : e.survived === false ? `<span class="no">✗ explained away</span> ${esc(shortQ(q))}<br><span class="m">${esc(e.explanation || e.note || "")}</span>`
         : `<span class="m">? ${esc(e.note || "")}</span>`, { keep: 4 });
@@ -404,6 +568,8 @@ function apply(e) {
       const q = S.Q.get(e.id);
       jobBack(e.id, true);
       if (q) { q.examining = false; q.novelty = e.known ? "known" : e.known === false ? "new" : "unclear"; q.noveltyNote = e.note; if (q.res) placeResult(q); }
+      { const a = AG.checker; a.running = Math.max(0, a.running - 1); if (e.known) a.n2++; else if (e.known === false) a.n1++;
+        a.status = a.running ? `${a.running} searching` : `${a.n1} new · ${a.n2} known`; teamTick(); }
       feed("C", `${e.known ? `<span class="m">already known</span>` : `<span class="acc">new</span>`} ${esc(q ? shortQ(q) : e.id)}<br><span class="m">${esc(e.note || "")}</span>`, { keep: 4 });
       refreshTags();
       break;
@@ -413,12 +579,14 @@ function apply(e) {
       S.cards.push(c);
       if (q) { q.card = c; if (q.res) placeResult(q); }
       feed("C", `<span class="acc">★ card</span> ${esc(c.headline)}`, { keep: 4 });
+      if (S.trace.length) S.trace[S.trace.length - 1].cards.push(c.headline);
       moment(c);
       refreshTags(); counters();
       break;
     }
     case "done":
       S.done = e;
+      agent("lead", { status: `done · ${S.cards.length} card${S.cards.length === 1 ? "" : "s"}` }); teamTick();
       $("liveDot").style.visibility = "hidden";
       feed("A", "", { big: true, keep: 3 }).innerHTML = `<span class="tool">done</span>${esc(e.summary || "")}`;
       setTimeout(function wait() { if (momentBusy) return setTimeout(wait, 200); showResults(); }, 2600 / SPEED);  // let the last card moment finish first
@@ -431,20 +599,22 @@ function apply(e) {
 
 /* ------------------------------------------------------------------ card moments and results */
 const momentQ = [];
-let momentBusy = false;
+let momentBusy = false, momentTok = 0;
 function moment(c) { momentQ.push(c); if (!momentBusy) nextMoment(); }
 function nextMoment() {
   const c = momentQ.shift();
   const m = $("moment");
   if (!c) { momentBusy = false; m.classList.remove("on"); return; }
   momentBusy = true;
+  const tok = ++momentTok;
   m.innerHTML = ""; m.append(renderCard(c));
-  requestAnimationFrame(() => m.classList.add("on"));
-  setTimeout(() => { m.classList.remove("on"); setTimeout(nextMoment, 700); }, 4200 / SPEED);
+  requestAnimationFrame(() => { if (tok === momentTok) m.classList.add("on"); });  // a late frame must not re-open a closed card
+  setTimeout(() => { momentTok++; m.classList.remove("on"); setTimeout(nextMoment, 700); }, 4200 / SPEED);
 }
 
 function showResults() {
   S.view = "results";
+  momentTok++; $("moment").classList.remove("on");
   for (const id of [...tags.keys()]) dropTag(id);
   $("stage").classList.add("gone"); $("lanes").classList.add("gone");
   // particles: everything into a dim ring, cards' clusters bright
@@ -463,6 +633,7 @@ function showResults() {
     <div class="grid-cards"></div>`;
   const grid = r.querySelector(".grid-cards");
   S.cards.forEach((c, i) => { const k = renderCard(c); k.style.animation = `rise 800ms var(--ease-out) ${i * 140}ms both`; k.onclick = () => detail(c); grid.append(k); });
+  if (S.trace.length) r.append(traceSection());
   r.append(graveyard());
   r.classList.add("on");
 }
@@ -497,12 +668,14 @@ function detail(c) {
   const d = $("detail");
   d.innerHTML = `<div class="detail-in"><div></div><div class="detail-side card-x" style="width:auto">
     <div class="eyebrow">The question</div><div class="cx-head" style="font-size:24px">${esc(c.question)}</div>
+    ${challengeBlock(c)}
     <div class="eyebrow">How it was tested</div><p class="cx-text">One analyst agent wrote this SQL and ran it in its own Modal container over ${fmtN(c.focus.n + c.baseline.n)} ${esc(c.unit || "cases")}. Row-level p = ${c.p.toExponential(1)} (${luck(c.p_adj)} after allowing for all ${fmtN(c.tests_in_run)} questions). Rows within a match aren't independent, so the card uses the stricter season test: ${c.seasons_agree} of ${c.seasons_total} seasons point the same way, ${luck(c.p_seasons)} by chance.</p>
     <pre>${esc(c.sql)}</pre>
-    ${c.skeptic && c.skeptic.explanation ? `<div class="eyebrow">The skeptic</div><p class="cx-text">${esc(c.skeptic.explanation)} Control: ${esc(c.skeptic.control || "")} ${esc(c.skeptic.note || "")}</p>` : ""}
+    ${c.skeptic && c.skeptic.explanation ? `<div class="eyebrow">What the hunt's skeptic already tried</div><p class="cx-text">${esc(c.skeptic.explanation)}</p><p class="cx-text"><span style="color:var(--text)">Control:</span> ${esc(c.skeptic.control || "")}${c.skeptic.effect_ratio ? ` <span style="color:var(--good)">${Math.round(c.skeptic.effect_ratio * 100)}% of the effect remained.</span>` : ""}</p>` : ""}
     ${c.sources && c.sources.length ? `<div class="eyebrow">Fact-check sources</div>${c.sources.map((s) => `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s)}</a>`).join("")}` : ""}
     <div class="detail-actions"><button class="btn sm" id="dlPng">Download card</button><button class="btn ghost sm" id="closeD">Close</button></div></div></div>`;
   d.querySelector(".detail-in").firstElementChild.replaceWith(renderCard(c));
+  wireChallenge(c);
   d.classList.add("on");
   d.onclick = (ev) => { if (ev.target === d) d.classList.remove("on"); };
   $("closeD").onclick = () => d.classList.remove("on");
@@ -524,6 +697,7 @@ function enterHunt(prompt) {
   $("stage").classList.remove("gone");
   $("lanes").classList.remove("gone");
   $("runPrompt").textContent = `“${prompt}”`;
+  buildTeam(); teamTick();
   buildStage();
   swarm.to(dust(), { duration: 2.0, stagger: 0.9, drift: 1.4 });
   swarm.setKinds((i) => (i % 5 === 0 ? K.DIM : K.HIDDEN));

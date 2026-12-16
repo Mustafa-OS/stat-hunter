@@ -35,6 +35,7 @@ secrets = [modal.Secret.from_name("anthropic")]
 runs = modal.Dict.from_name(RUNS_DICT, create_if_missing=True)
 HUNTS_PER_HOUR = int(os.environ.get("STAT_HUNTER_HUNTS_PER_HOUR", "4"))
 HUNTS_PER_DAY = int(os.environ.get("STAT_HUNTER_HUNTS_PER_DAY", "12"))
+CHALLENGES_PER_HOUR, CHALLENGES_PER_DAY = 20, 80
 worker = dict(image=image, secrets=secrets, volumes={"/data": data.read_only()}, timeout=300, retries=1)
 
 
@@ -129,6 +130,29 @@ def web():
         runs["live/active"] = {"id": run_id, "t": now, "prompt": prompt}
         hunt_fn.spawn(run_id, prompt)
         return {"id": run_id}
+
+    @api.post("/api/challenge")
+    def challenge(body: dict = Body(default={})):
+        # A reader doubts a card: a fresh skeptic agent runs on Modal, writes a control query for that doubt and reports.
+        card, doubt = body.get("card") or {}, str(body.get("doubt") or "").strip()[:300]
+        need = ("id", "sport", "question", "sql", "metric", "kind", "focus", "baseline", "p")
+        if not doubt or any(k not in card for k in need):
+            raise HTTPException(400, "send a card and a doubt")
+        hour, day = time.strftime("%Y%m%d%H"), time.strftime("%Y%m%d")
+        used, used_day = runs.get(f"challenge/{hour}", 0), runs.get(f"challenge/day/{day}", 0)
+        if used >= CHALLENGES_PER_HOUR or used_day >= CHALLENGES_PER_DAY:
+            raise HTTPException(429, "Challenges are capped while judging runs")
+        runs[f"challenge/{hour}"] = used + 1
+        runs[f"challenge/day/{day}"] = used_day + 1
+        fo, ba = card["focus"], card["baseline"]
+        r = {"id": card["id"], "sport": card["sport"], "question": card["question"], "sql": card["sql"], "metric": card["metric"],
+             "kind": card["kind"], "focus_label": fo["label"], "baseline_label": ba["label"], "doubt": doubt,
+             "finding": {"focus": fo["value"], "baseline": ba["value"], "n_focus": fo["n"], "n_baseline": ba["n"],
+                         "p": card["p"], "effect": fo["value"] - ba["value"]}}
+        t0 = time.time()
+        out = skeptic_fn.remote(r)
+        out["secs"] = round(time.time() - t0, 1)
+        return out
 
     @api.get("/api/runs/{run_id}")
     def events(run_id: str, chunk: int = 0):
