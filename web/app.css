@@ -416,3 +416,16 @@ body.film .tag { cursor: none; }
 /* results */
 .res-head h2 { font: 800 italic 60px/0.95 var(--font-sport); text-transform: uppercase; }
 .res-head h2 em { color: var(--accent); }
+.grave h3.display, .trace h3.display, .trace h3 { font: 800 italic 46px/0.95 var(--font-sport); text-transform: uppercase; }
+.grave-item.sp-football, .grave-item.sp-cricket, .grave-item.sp-nba { border-left: 3px solid var(--sc); }
+.grave-item.sp-football .s, .grave-item.sp-cricket .s, .grave-item.sp-nba .s { color: var(--sc); }
+@media (max-width: 760px) {
+  #hero { overflow-y: auto; place-items: start center; }
+  .hero-nav .nav-tag { display: none; }
+  .hero-in { padding: 84px 0 32px; }
+  .sports-row { grid-template-columns: 1fr; }
+  .sport-tile { height: 132px; }
+  .st-name { font-size: 32px; }
+  .hero-team { display: none; }
+}
+@media (max-height: 760px) and (min-width: 761px) { .sport-tile { height: 150px; } .hero-team { display: none; } }

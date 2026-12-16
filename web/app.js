@@ -704,8 +704,8 @@ function graveyard() {
   const known = all.filter((q) => q.novelty === "known" && !q.card);
   const g = el("section", "grave");
   const items = [
-    ...killed.map((q) => `<div class="grave-item"><span class="s">${SPORT_NAME[q.sport]} · explained away</span><span class="q">${esc(q.question)}</span><span class="why">${esc(q.verdict?.explanation || q.verdict?.note || "")} ${q.verdict?.note ? `<span class="m">${esc(q.verdict.note)}</span>` : ""}</span></div>`),
-    ...known.map((q) => `<div class="grave-item"><span class="s">${SPORT_NAME[q.sport]} · already known</span><span class="q">${esc(q.question)}</span><span class="why">${esc(q.noveltyNote || "")}</span></div>`),
+    ...killed.map((q) => `<div class="grave-item sp-${q.sport}"><span class="s">${SPORT_NAME[q.sport]} · explained away</span><span class="q">${esc(q.question)}</span><span class="why">${esc(q.verdict?.explanation || q.verdict?.note || "")} ${q.verdict?.note ? `<span class="m">${esc(q.verdict.note)}</span>` : ""}</span></div>`),
+    ...known.map((q) => `<div class="grave-item sp-${q.sport}"><span class="s">${SPORT_NAME[q.sport]} · already known</span><span class="q">${esc(q.question)}</span><span class="why">${esc(q.noveltyNote || "")}</span></div>`),
   ];
   g.innerHTML = `<div><div class="eyebrow">The graveyard</div><h3 class="display">What didn't make it, and why.</h3>
     <p class="sub">An agent that only shows you hits is lying to you. Every question tested raises the bar for the others, and the skeptic and fact-checker get a veto.</p></div>
