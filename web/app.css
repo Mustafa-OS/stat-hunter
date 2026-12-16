@@ -313,3 +313,5 @@ body.film .tag { cursor: none; }
 .hero-team span { color: var(--text-2); }
 .hero-note { margin-top: -6px; color: var(--text-2); text-shadow: 0 0 12px #000, 0 0 4px #000; }
 @media (max-height: 760px) { .suggest { display: none; } }
+.res-head p.modal-line { font: 400 14px/1.5 var(--font-mono); color: var(--text-3); margin-top: 8px; }
+.res-head p.modal-line b { color: var(--accent); font-weight: 500; }

@@ -45,7 +45,7 @@ swarm.setKinds((i) => (i % 3 === 0 ? K.BASE : K.DIM));
 const S = {
   Q: new Map(), order: [], bySport: { football: [], cricket: [], nba: [] },
   bar: 0, ps: [], tested: 0, containers: 0, cards: [], done: null, t: 0, started: false,
-  jobs: [], jobDone: 0, jobKind: "", busy: new Set(), steps: 0, trace: [],
+  jobs: [], jobDone: 0, jobKind: "", busy: new Set(), steps: 0, trace: [], peak: 0, work: 0,
 };
 const SPORTS = ["football", "cricket", "nba"];
 const SPORT_NAME = { football: "Football", cricket: "Cricket", nba: "NBA" };
@@ -545,7 +545,7 @@ function apply(e) {
       break;
     }
     case "modal": {
-      S.containers += e.containers || 0;
+      S.containers += e.containers || 0; S.peak = Math.max(S.peak, e.containers || 0);
       if (S.trace.length) S.trace[S.trace.length - 1].modal = { what: e.what, containers: e.containers || 0, job: e.job };
       if (AG[e.job]) agent(e.job, { launched: AG[e.job].launched + (e.containers || 0), running: AG[e.job].running + (e.containers || 0),
         status: { scout: "reading the data", analyst: `${AG.analyst.running + (e.containers || 0)} writing SQL`, skeptic: "seeking boring causes", checker: "searching the web" }[e.job] });
@@ -574,7 +574,7 @@ function apply(e) {
       const q = S.Q.get(e.id);
       if (!q) break;
       q.res = { ...e, pass: false };
-      S.tested++;
+      S.tested++; S.work += e.secs || 0;
       if (e.ok && e.p !== null && e.p !== undefined) { S.ps.push(e.p); S.bar = bh(S.ps); }
       jobBack(e.id, e.ok);
       placeResult(q);
@@ -673,7 +673,8 @@ function showResults() {
   const r = $("results");
   const tested = S.tested, passed = [...S.Q.values()].filter((q) => q.res && q.res.pass).length;
   r.innerHTML = `<div class="res-head"><div><div class="eyebrow">The hunt is over</div><h2 class="display">${S.cards.length ? `${S.cards.length} stat${S.cards.length === 1 ? "" : "s"} <em>nobody</em> told you.` : `Nothing survived <em>this</em> time.`}</h2>
-    <p>${esc(S.done?.summary || "")}${S.cards.length ? "" : " That's the point: it only reports what's real."}</p></div>
+    <p>${esc(S.done?.summary || "")}${S.cards.length ? "" : " That's the point: it only reports what's real."}</p>
+    ${S.work > 60 ? `<p class="modal-line">On Modal: <b>${Math.round(S.work / 60)} minutes</b> of analyst work, run side by side in a <b>${Math.max(1, Math.round((S.done?.t || S.t) / 60))}-minute</b> hunt, with up to <b>${fmtN(S.peak)} containers</b> at once.</p>` : ""}</div>
     <div class="res-stats counters"><div class="counter"><div class="val mono">${fmtN(S.Q.size)}</div><div class="lab eyebrow">questions</div></div>
     <div class="counter"><div class="val mono">${fmtN(S.containers)}</div><div class="lab eyebrow">Modal containers</div></div>
     <div class="counter"><div class="val mono">${fmtN(passed)}</div><div class="lab eyebrow">cleared the bar</div></div>
@@ -826,4 +827,4 @@ if (qs.has("run")) { enterHunt("…"); watch(qs.get("run")); }
 else if (qs.has("demo") && !qs.has("hero")) startDemo();
 
 (function loop() { requestAnimationFrame(loop); drawFx(); placeTags(); })();
-window.__S = S; window.__swarm = swarm;
+window.__S = S; window.__swarm = swarm; window.__AG = AG;
