@@ -337,7 +337,7 @@ function apply(e) {
     case "modal": {
       S.containers += e.containers || 0;
       modalLine = feed("B", `<span class="t">${e.job}</span>${esc(e.what)}<br><span class="m prog"></span>`, { keep: 4 });
-      $("laneBn").textContent = `${S.containers} containers so far`;
+      $("laneBn").textContent = `${S.containers} containers`;
       if (e.ids && e.ids.length) startJobs(e.ids, e.job);
       else { S.jobs = Array.from({ length: e.containers || 0 }, (_, i) => `_${e.job}${i}`); S.busy = new Set(S.jobs); S.jobDone = 0; drawCells(); }
       updateModalLine();
@@ -436,7 +436,6 @@ function nextMoment() {
 }
 
 function showResults() {
-  if (!S.cards.length) { feed("C", `<span class="m">No finding survived every check this time. That's the point: it only reports what's real.</span>`); return; }
   S.view = "results";
   for (const id of [...tags.keys()]) dropTag(id);
   $("stage").classList.add("gone"); $("lanes").classList.add("gone");
@@ -447,8 +446,8 @@ function showResults() {
   swarm.setKinds((i) => (i < BG0 && S.order[Math.floor(i / P)] && S.Q.get(S.order[Math.floor(i / P)])?.card ? K.ACCENT : i % 4 === 0 ? K.BASE : K.DIM));
   const r = $("results");
   const tested = S.tested, passed = [...S.Q.values()].filter((q) => q.res && q.res.pass).length;
-  r.innerHTML = `<div class="res-head"><div><div class="eyebrow">The hunt is over</div><h2 class="display">${S.cards.length} stat${S.cards.length === 1 ? "" : "s"} <em>nobody</em> told you.</h2>
-    <p>${esc(S.done?.summary || "")}</p></div>
+  r.innerHTML = `<div class="res-head"><div><div class="eyebrow">The hunt is over</div><h2 class="display">${S.cards.length ? `${S.cards.length} stat${S.cards.length === 1 ? "" : "s"} <em>nobody</em> told you.` : `Nothing survived <em>this</em> time.`}</h2>
+    <p>${esc(S.done?.summary || "")}${S.cards.length ? "" : " That's the point: it only reports what's real."}</p></div>
     <div class="res-stats counters"><div class="counter"><div class="val mono">${fmtN(S.Q.size)}</div><div class="lab eyebrow">questions</div></div>
     <div class="counter"><div class="val mono">${fmtN(S.containers)}</div><div class="lab eyebrow">Modal containers</div></div>
     <div class="counter"><div class="val mono">${fmtN(passed)}</div><div class="lab eyebrow">cleared the bar</div></div>

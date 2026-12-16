@@ -6,6 +6,10 @@ Type a theme, or just "surprise me". A team of Claude agents proposes a hundred 
 
 Built for the Pre-Christmas Hack (General track: *best AI agent built using Modal*).
 
+**Try it:** https://mustafa-o-suleman--stat-hunter-web.us-east.modal.run
+- [`?demo`](https://mustafa-o-suleman--stat-hunter-web.us-east.modal.run/?demo) replays a real run (recorded 16 Dec 2026, 4 minutes, 125 Modal containers), with the long waits shortened.
+- Typing a theme and pressing **Start the hunt** runs a live hunt on Modal (about 4 minutes). Live hunts cost real API credit, so the public page runs one at a time and caps them per hour; if one is already running you join it.
+
 ## What the agent decides, what runs on Modal, what comes back
 
 | | |
@@ -56,7 +60,7 @@ SQL written by agents runs in DuckDB **read-only**, with external file and netwo
 pip install modal duckdb pandas scipy anthropic
 modal setup
 modal secret create anthropic ANTHROPIC_API_KEY=sk-ant-...
-./scripts/download.sh                 # ~300 MB of raw data
+./scripts/download.sh                 # ~1.9 GB of raw data
 python backend/ingest.py              # builds data/db/*.duckdb and data/catalog.json
 modal volume create stat-hunter-data && modal volume put stat-hunter-data data/db/ /db/
 modal deploy backend/app.py           # prints the public URL

@@ -77,7 +77,9 @@ body { background: radial-gradient(1200px 700px at 70% 20%, #121216 0%, var(--bg
 .lane { padding: 16px var(--pad) 14px; border-right: 1px solid var(--line); overflow: hidden; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .lane:last-child { border-right: 0; }
 .lane-h { display: flex; justify-content: space-between; align-items: center; }
-.lane-h .eyebrow { color: var(--text-2); display: flex; gap: 8px; align-items: center; }
+.lane-h .eyebrow { color: var(--text-2); display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+.lane-h { gap: 12px; }
+.lane-h .eyebrow:last-child { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .lane-h .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); }
 .lane.on .lane-h .dot { background: var(--accent); box-shadow: 0 0 10px var(--accent-glow); animation: pulse 1.4s infinite; }
 .feed { display: flex; flex-direction: column; gap: 9px; min-height: 0; overflow: hidden; mask-image: linear-gradient(to bottom, black 70%, transparent); }

@@ -104,18 +104,14 @@ def hunt_fn(run_id: str, prompt: str, effort: str = "medium") -> dict:
 @modal.concurrent(max_inputs=50)
 @modal.asgi_app()
 def web():
-    from fastapi import FastAPI, HTTPException
+    from fastapi import Body, FastAPI, HTTPException
     from fastapi.responses import FileResponse
     from fastapi.staticfiles import StaticFiles
-    from pydantic import BaseModel
 
     api = FastAPI()
 
-    class HuntReq(BaseModel):
-        prompt: str = "Anything. Surprise me."
-
     @api.post("/api/hunt")
-    def start(req: HuntReq):
+    def start(body: dict = Body(default={})):  # a plain dict: this module postpones annotations, so a local model can't be resolved
         # Live hunts spend real API credit, so the public page shares one hunt at a time and has an hourly cap.
         now = time.time()
         active = runs.get("live/active")
@@ -127,7 +123,7 @@ def web():
             raise HTTPException(429, "Live hunts are capped while judging runs")
         runs[f"live/{hour}"] = used + 1
         run_id = time.strftime("%H%M%S-") + uuid.uuid4().hex[:4]
-        prompt = req.prompt.strip()[:300] or "Anything. Surprise me."
+        prompt = str(body.get("prompt") or "").strip()[:300] or "Anything. Surprise me."
         runs["live/active"] = {"id": run_id, "t": now, "prompt": prompt}
         hunt_fn.spawn(run_id, prompt)
         return {"id": run_id}
