@@ -6,11 +6,11 @@ Press a sport for a niche question, or just type "surprise me". A lead Claude ag
 
 Built solo at the Pre-Christmas Hack, General Track: *best AI agent built using Modal*.
 
-**Live:** https://mustafa-o-suleman--stat-hunter-web.us-east.modal.run · **Replay a real hunt:** [`?demo`](https://mustafa-o-suleman--stat-hunter-web.us-east.modal.run/?demo) (4 minutes, 125 Modal containers, long waits shortened)
+**Video (2 min):** https://youtu.be/h4Fd26oU8yA · **Live:** https://mustafa-o-suleman--stat-hunter-web.us-east.modal.run · **Replay a real hunt:** [`?demo`](https://mustafa-o-suleman--stat-hunter-web.us-east.modal.run/?demo) (4 minutes, 125 Modal containers, long waits shortened)
 
 Live hunts cost API credit, so the public page runs one at a time, at most 4 an hour and 12 a day. If the cap is reached, it plays a recording instead.
 
-![The home page: three sports, their leagues and the data behind each](docs/img/hero.jpg)
+[![The home page: three sports, their leagues and the data behind each](docs/img/hero.jpg)](https://youtu.be/h4Fd26oU8yA)
 
 | A live hunt | A stat lands, ready for air |
 |---|---|
