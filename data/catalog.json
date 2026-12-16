@@ -1,0 +1,1049 @@
+{
+ "cricket": {
+  "about": "Men's and women's international cricket (Tests from 2002ish, ODIs, T20Is) and the IPL, ball by ball, from Cricsheet.",
+  "tables": [
+   {
+    "name": "deliveries",
+    "rows": 5163413,
+    "desc": "One row per ball bowled.",
+    "columns": [
+     {
+      "name": "match_id",
+      "type": "BIGINT",
+      "desc": "match key, joins to matches",
+      "sample": "63963 .. 1565673"
+     },
+     {
+      "name": "format",
+      "type": "VARCHAR",
+      "desc": "Test, ODI, T20I or IPL",
+      "sample": "Test, ODI, T20I, IPL"
+     },
+     {
+      "name": "gender",
+      "type": "VARCHAR",
+      "desc": "male or female",
+      "sample": "male, female"
+     },
+     {
+      "name": "season",
+      "type": "VARCHAR",
+      "desc": "season label like 2016/17",
+      "sample": "2026, 2025, 2024, 2025/26"
+     },
+     {
+      "name": "season_year",
+      "type": "INTEGER",
+      "desc": "first year of the season (int)",
+      "sample": "2001 .. 2026"
+     },
+     {
+      "name": "start_date",
+      "type": "DATE",
+      "desc": "match start date",
+      "sample": "2001-12-19 .. 2026-12-15"
+     },
+     {
+      "name": "venue",
+      "type": "VARCHAR",
+      "desc": "ground",
+      "sample": "Harare Sports Club, Dubai International Cricket Stadium, Galle International Stadium, Sydney Cricket Ground"
+     },
+     {
+      "name": "innings",
+      "type": "INTEGER",
+      "desc": "innings number (1-4 in Tests, 1-2 otherwise, super overs are 3+)",
+      "sample": "1 .. 8"
+     },
+     {
+      "name": "over",
+      "type": "INTEGER",
+      "desc": "over number, 0-based (0 = first over)",
+      "sample": "0 .. 248"
+     },
+     {
+      "name": "ball_in_over",
+      "type": "INTEGER",
+      "desc": "ball number within the over, 1-based, extras make it go past 6",
+      "sample": "1 .. 21"
+     },
+     {
+      "name": "batting_team",
+      "type": "VARCHAR",
+      "desc": "team batting",
+      "sample": "England, India, Australia, South Africa"
+     },
+     {
+      "name": "bowling_team",
+      "type": "VARCHAR",
+      "desc": "team bowling",
+      "sample": "England, India, Australia, South Africa"
+     },
+     {
+      "name": "striker",
+      "type": "VARCHAR",
+      "desc": "batter on strike",
+      "sample": "V Kohli, JE Root, KC Sangakkara, KS Williamson"
+     },
+     {
+      "name": "non_striker",
+      "type": "VARCHAR",
+      "desc": "batter at the other end",
+      "sample": "V Kohli, JE Root, KC Sangakkara, SPD Smith"
+     },
+     {
+      "name": "bowler",
+      "type": "VARCHAR",
+      "desc": "bowler",
+      "sample": "JM Anderson, SCJ Broad, R Ashwin, NM Lyon"
+     },
+     {
+      "name": "runs_off_bat",
+      "type": "INTEGER",
+      "desc": "runs scored by the batter off this ball",
+      "sample": "0 .. 8"
+     },
+     {
+      "name": "extras",
+      "type": "INTEGER",
+      "desc": "extra runs on this ball",
+      "sample": "0 .. 7"
+     },
+     {
+      "name": "runs_total",
+      "type": "INTEGER",
+      "desc": "runs_off_bat + extras",
+      "sample": "0 .. 8"
+     },
+     {
+      "name": "wides",
+      "type": "INTEGER",
+      "desc": "wide runs (null if not a wide)",
+      "sample": "1 .. 5"
+     },
+     {
+      "name": "noballs",
+      "type": "INTEGER",
+      "desc": "no-ball runs (null if not a no-ball)",
+      "sample": "1 .. 5"
+     },
+     {
+      "name": "byes",
+      "type": "INTEGER",
+      "desc": "byes",
+      "sample": "1 .. 5"
+     },
+     {
+      "name": "legbyes",
+      "type": "INTEGER",
+      "desc": "leg byes",
+      "sample": "1 .. 5"
+     },
+     {
+      "name": "is_legal",
+      "type": "BOOLEAN",
+      "desc": "true unless a wide or no-ball",
+      "sample": "true/false"
+     },
+     {
+      "name": "is_four",
+      "type": "BOOLEAN",
+      "desc": "boundary four",
+      "sample": "true/false"
+     },
+     {
+      "name": "is_six",
+      "type": "BOOLEAN",
+      "desc": "six",
+      "sample": "true/false"
+     },
+     {
+      "name": "is_dot",
+      "type": "BOOLEAN",
+      "desc": "no runs at all off the ball",
+      "sample": "true/false"
+     },
+     {
+      "name": "is_wicket",
+      "type": "BOOLEAN",
+      "desc": "a wicket fell on this ball (excludes retired hurt)",
+      "sample": "true/false"
+     },
+     {
+      "name": "wicket_type",
+      "type": "VARCHAR",
+      "desc": "bowled, caught, lbw, run out, stumped, caught and bowled, hit wicket, ...",
+      "sample": "caught, bowled, lbw, run out"
+     },
+     {
+      "name": "player_dismissed",
+      "type": "VARCHAR",
+      "desc": "who was out",
+      "sample": "V Kohli, RG Sharma, DA Warner, AB de Villiers"
+     },
+     {
+      "name": "bowler_wicket",
+      "type": "BOOLEAN",
+      "desc": "wicket credited to the bowler (not run out etc.)",
+      "sample": "true/false"
+     }
+    ]
+   },
+   {
+    "name": "matches",
+    "rows": 11386,
+    "desc": "One row per match.",
+    "columns": [
+     {
+      "name": "match_id",
+      "type": "BIGINT",
+      "desc": "match key",
+      "sample": "63963 .. 1565673"
+     },
+     {
+      "name": "format",
+      "type": "VARCHAR",
+      "desc": "Test, ODI, T20I or IPL",
+      "sample": "T20I, ODI, IPL, Test"
+     },
+     {
+      "name": "gender",
+      "type": "VARCHAR",
+      "desc": "male or female",
+      "sample": "male, female"
+     },
+     {
+      "name": "season",
+      "type": "VARCHAR",
+      "desc": "season label",
+      "sample": "2026, 2025, 2024, 2025/26"
+     },
+     {
+      "name": "season_year",
+      "type": "INTEGER",
+      "desc": "first year of the season",
+      "sample": "2001 .. 2026"
+     },
+     {
+      "name": "date",
+      "type": "DATE",
+      "desc": "first day",
+      "sample": "2001-12-19 .. 2026-12-15"
+     },
+     {
+      "name": "event",
+      "type": "VARCHAR",
+      "desc": "series or tournament name",
+      "sample": "Indian Premier League, ICC Men's Cricket World Cup League 2, ICC Men's T20 World Cup, ICC Cricket World Cup"
+     },
+     {
+      "name": "venue",
+      "type": "VARCHAR",
+      "desc": "ground",
+      "sample": "Dubai International Cricket Stadium, Shere Bangla National Stadium, Mirpur, Harare Sports Club, Gahanga International Cricket Stadium"
+     },
+     {
+      "name": "city",
+      "type": "VARCHAR",
+      "desc": "city",
+      "sample": ", Kigali City, Kuala Lumpur, Mumbai"
+     },
+     {
+      "name": "team1",
+      "type": "VARCHAR",
+      "desc": "first listed team",
+      "sample": "India, England, Australia, New Zealand"
+     },
+     {
+      "name": "team2",
+      "type": "VARCHAR",
+      "desc": "second listed team",
+      "sample": "Pakistan, India, Sri Lanka, West Indies"
+     },
+     {
+      "name": "toss_winner",
+      "type": "VARCHAR",
+      "desc": "team that won the toss",
+      "sample": "England, Australia, India, Sri Lanka"
+     },
+     {
+      "name": "toss_decision",
+      "type": "VARCHAR",
+      "desc": "bat or field",
+      "sample": "field, bat"
+     },
+     {
+      "name": "winner",
+      "type": "VARCHAR",
+      "desc": "winning team (null for draw, tie or no result)",
+      "sample": "India, Australia, England, South Africa"
+     },
+     {
+      "name": "outcome",
+      "type": "VARCHAR",
+      "desc": "draw, tie, no result or null",
+      "sample": "no result, draw, tie"
+     },
+     {
+      "name": "winner_runs",
+      "type": "INTEGER",
+      "desc": "margin in runs if the team batting first won",
+      "sample": "1 .. 492"
+     },
+     {
+      "name": "winner_wickets",
+      "type": "INTEGER",
+      "desc": "margin in wickets if the chasing team won",
+      "sample": "1 .. 10"
+     },
+     {
+      "name": "player_of_match",
+      "type": "VARCHAR",
+      "desc": "player of the match",
+      "sample": "V Kohli, RG Sharma, AB de Villiers, DA Warner"
+     },
+     {
+      "name": "balls_per_over",
+      "type": "INTEGER",
+      "desc": "balls per over (6)",
+      "sample": "6 .. 6"
+     }
+    ]
+   }
+  ]
+ },
+ "football": {
+  "about": "Every league match in the Premier League, La Liga, Bundesliga, Serie A and Ligue 1 from 2000/01 to 2024/25 (football-data.co.uk). Match-level only: goals, half-time score, shots, corners, fouls, cards, referee (mostly England) and pre-match betting odds.",
+  "tables": [
+   {
+    "name": "matches",
+    "rows": 44089,
+    "desc": "One row per league match.",
+    "columns": [
+     {
+      "name": "league",
+      "type": "VARCHAR",
+      "desc": "Premier League, La Liga, Bundesliga, Serie A or Ligue 1",
+      "sample": "Premier League, La Liga, Serie A, Ligue 1"
+     },
+     {
+      "name": "season",
+      "type": "VARCHAR",
+      "desc": "like 2023/24",
+      "sample": "2005/06, 2007/08, 2010/11, 2012/13"
+     },
+     {
+      "name": "season_year",
+      "type": "INTEGER",
+      "desc": "first year of the season",
+      "sample": "2000 .. 2024"
+     },
+     {
+      "name": "date",
+      "type": "DATE",
+      "desc": "match date",
+      "sample": "2000-07-28 .. 2025-05-25"
+     },
+     {
+      "name": "kickoff",
+      "type": "VARCHAR",
+      "desc": "kick-off time HH:MM (2019/20 onwards only)",
+      "sample": "20:00, 14:00, 14:30, 19:45"
+     },
+     {
+      "name": "home_team",
+      "type": "VARCHAR",
+      "desc": "home team",
+      "sample": "Everton, Real Madrid, Man United, Tottenham"
+     },
+     {
+      "name": "away_team",
+      "type": "VARCHAR",
+      "desc": "away team",
+      "sample": "Liverpool, Arsenal, Tottenham, Chelsea"
+     },
+     {
+      "name": "home_goals",
+      "type": "INTEGER",
+      "desc": "full-time home goals",
+      "sample": "0 .. 10"
+     },
+     {
+      "name": "away_goals",
+      "type": "INTEGER",
+      "desc": "full-time away goals",
+      "sample": "0 .. 9"
+     },
+     {
+      "name": "result",
+      "type": "VARCHAR",
+      "desc": "H, D or A (full time)",
+      "sample": "H, A, D"
+     },
+     {
+      "name": "ht_home_goals",
+      "type": "INTEGER",
+      "desc": "half-time home goals",
+      "sample": "0 .. 6"
+     },
+     {
+      "name": "ht_away_goals",
+      "type": "INTEGER",
+      "desc": "half-time away goals",
+      "sample": "0 .. 6"
+     },
+     {
+      "name": "ht_result",
+      "type": "VARCHAR",
+      "desc": "H, D or A at half time",
+      "sample": "D, H, A"
+     },
+     {
+      "name": "referee",
+      "type": "VARCHAR",
+      "desc": "referee (mainly Premier League)",
+      "sample": "M Dean, M Atkinson, A Taylor, M Oliver"
+     },
+     {
+      "name": "attendance",
+      "type": "INTEGER",
+      "desc": "crowd (early Premier League seasons only)",
+      "sample": "6000 .. 69000"
+     },
+     {
+      "name": "home_shots",
+      "type": "INTEGER",
+      "desc": "home shots",
+      "sample": "0 .. 46"
+     },
+     {
+      "name": "away_shots",
+      "type": "INTEGER",
+      "desc": "away shots",
+      "sample": "0 .. 39"
+     },
+     {
+      "name": "home_shots_on_target",
+      "type": "INTEGER",
+      "desc": "home shots on target",
+      "sample": "0 .. 24"
+     },
+     {
+      "name": "away_shots_on_target",
+      "type": "INTEGER",
+      "desc": "away shots on target",
+      "sample": "0 .. 20"
+     },
+     {
+      "name": "home_fouls",
+      "type": "INTEGER",
+      "desc": "fouls committed by home team",
+      "sample": "0 .. 48"
+     },
+     {
+      "name": "away_fouls",
+      "type": "INTEGER",
+      "desc": "fouls committed by away team",
+      "sample": "0 .. 41"
+     },
+     {
+      "name": "home_corners",
+      "type": "INTEGER",
+      "desc": "home corners",
+      "sample": "0 .. 26"
+     },
+     {
+      "name": "away_corners",
+      "type": "INTEGER",
+      "desc": "away corners",
+      "sample": "0 .. 19"
+     },
+     {
+      "name": "home_yellows",
+      "type": "INTEGER",
+      "desc": "home yellow cards",
+      "sample": "0 .. 9"
+     },
+     {
+      "name": "away_yellows",
+      "type": "INTEGER",
+      "desc": "away yellow cards",
+      "sample": "0 .. 10"
+     },
+     {
+      "name": "home_reds",
+      "type": "INTEGER",
+      "desc": "home red cards",
+      "sample": "0 .. 3"
+     },
+     {
+      "name": "away_reds",
+      "type": "INTEGER",
+      "desc": "away red cards",
+      "sample": "0 .. 4"
+     },
+     {
+      "name": "odds_home",
+      "type": "DOUBLE",
+      "desc": "decimal odds for a home win (market average or best available)",
+      "sample": "1.03 .. 29.08"
+     },
+     {
+      "name": "odds_draw",
+      "type": "DOUBLE",
+      "desc": "decimal odds for a draw",
+      "sample": "1.29 .. 18.64"
+     },
+     {
+      "name": "odds_away",
+      "type": "DOUBLE",
+      "desc": "decimal odds for an away win",
+      "sample": "1.09 .. 45.03"
+     },
+     {
+      "name": "p_home",
+      "type": "DOUBLE",
+      "desc": "bookmaker implied probability of a home win (margin removed)",
+      "sample": "0.03288455181005968 .. 0.9240077085403942"
+     },
+     {
+      "name": "p_draw",
+      "type": "DOUBLE",
+      "desc": "implied probability of a draw",
+      "sample": "0.05105836586891663 .. 0.6633606148466094"
+     },
+     {
+      "name": "p_away",
+      "type": "DOUBLE",
+      "desc": "implied probability of an away win",
+      "sample": "0.021336391024776292 .. 0.8773573606832675"
+     }
+    ]
+   }
+  ]
+ },
+ "nba": {
+  "about": "NBA regular season and playoffs. Player and team box scores 2010-11 to 2023-24; every regular-season shot with its court location 2003-04 to 2024-25.",
+  "tables": [
+   {
+    "name": "player_games",
+    "rows": 456271,
+    "desc": "One row per player per game (box score), regular season and playoffs 2010-11 to 2023-24.",
+    "columns": [
+     {
+      "name": "season",
+      "type": "VARCHAR",
+      "desc": "like 2015-16",
+      "sample": "2023-24, 2022-23, 2021-22, 2013-14"
+     },
+     {
+      "name": "season_year",
+      "type": "INTEGER",
+      "desc": "first year of the season",
+      "sample": "2010 .. 2023"
+     },
+     {
+      "name": "game_date",
+      "type": "DATE",
+      "desc": "date",
+      "sample": "2010-10-26 .. 2024-06-17"
+     },
+     {
+      "name": "game_id",
+      "type": "BIGINT",
+      "desc": "game key",
+      "sample": "21000001 .. 42300405"
+     },
+     {
+      "name": "is_playoffs",
+      "type": "BOOLEAN",
+      "desc": "playoff game",
+      "sample": "true/false"
+     },
+     {
+      "name": "team",
+      "type": "VARCHAR",
+      "desc": "team abbreviation",
+      "sample": "MIA, BOS, DEN, OKC"
+     },
+     {
+      "name": "opponent",
+      "type": "VARCHAR",
+      "desc": "opponent abbreviation",
+      "sample": "MIA, BOS, GSW, OKC"
+     },
+     {
+      "name": "is_home",
+      "type": "BOOLEAN",
+      "desc": "home game",
+      "sample": "true/false"
+     },
+     {
+      "name": "team_won",
+      "type": "BOOLEAN",
+      "desc": "the player's team won",
+      "sample": "true/false"
+     },
+     {
+      "name": "player_id",
+      "type": "BIGINT",
+      "desc": "player key",
+      "sample": "255 .. 1642013"
+     },
+     {
+      "name": "player",
+      "type": "VARCHAR",
+      "desc": "player name",
+      "sample": "DeAndre Jordan, LeBron James, James Harden, Russell Westbrook"
+     },
+     {
+      "name": "position",
+      "type": "VARCHAR",
+      "desc": "listed position (often blank for bench players)",
+      "sample": "G, F, C"
+     },
+     {
+      "name": "starter",
+      "type": "BOOLEAN",
+      "desc": "started the game (position filled)",
+      "sample": "true/false"
+     },
+     {
+      "name": "minutes",
+      "type": "DOUBLE",
+      "desc": "minutes played (decimal)",
+      "sample": "0.0 .. 64.96666666666667"
+     },
+     {
+      "name": "played",
+      "type": "BOOLEAN",
+      "desc": "minutes > 0",
+      "sample": "true/false"
+     },
+     {
+      "name": "fgm",
+      "type": "INTEGER",
+      "desc": "field goals made",
+      "sample": "0 .. 25"
+     },
+     {
+      "name": "fga",
+      "type": "INTEGER",
+      "desc": "field goals attempted",
+      "sample": "0 .. 50"
+     },
+     {
+      "name": "fg3m",
+      "type": "INTEGER",
+      "desc": "threes made",
+      "sample": "0 .. 14"
+     },
+     {
+      "name": "fg3a",
+      "type": "INTEGER",
+      "desc": "threes attempted",
+      "sample": "0 .. 24"
+     },
+     {
+      "name": "ftm",
+      "type": "INTEGER",
+      "desc": "free throws made",
+      "sample": "0 .. 26"
+     },
+     {
+      "name": "fta",
+      "type": "INTEGER",
+      "desc": "free throws attempted",
+      "sample": "0 .. 39"
+     },
+     {
+      "name": "oreb",
+      "type": "INTEGER",
+      "desc": "offensive rebounds",
+      "sample": "0 .. 18"
+     },
+     {
+      "name": "dreb",
+      "type": "INTEGER",
+      "desc": "defensive rebounds",
+      "sample": "0 .. 23"
+     },
+     {
+      "name": "reb",
+      "type": "INTEGER",
+      "desc": "rebounds",
+      "sample": "0 .. 31"
+     },
+     {
+      "name": "ast",
+      "type": "INTEGER",
+      "desc": "assists",
+      "sample": "0 .. 25"
+     },
+     {
+      "name": "stl",
+      "type": "INTEGER",
+      "desc": "steals",
+      "sample": "0 .. 10"
+     },
+     {
+      "name": "blk",
+      "type": "INTEGER",
+      "desc": "blocks",
+      "sample": "0 .. 12"
+     },
+     {
+      "name": "tov",
+      "type": "INTEGER",
+      "desc": "turnovers",
+      "sample": "0 .. 12"
+     },
+     {
+      "name": "pf",
+      "type": "INTEGER",
+      "desc": "personal fouls",
+      "sample": "0 .. 6"
+     },
+     {
+      "name": "pts",
+      "type": "INTEGER",
+      "desc": "points",
+      "sample": "0 .. 73"
+     },
+     {
+      "name": "plus_minus",
+      "type": "INTEGER",
+      "desc": "plus-minus",
+      "sample": "-58 .. 57"
+     }
+    ]
+   },
+   {
+    "name": "shots",
+    "rows": 4450789,
+    "desc": "One row per regular-season shot attempt, 2003-04 to 2024-25.",
+    "columns": [
+     {
+      "name": "season",
+      "type": "VARCHAR",
+      "desc": "like 2023-24",
+      "sample": "2024-25, 2018-19, 2023-24, 2022-23"
+     },
+     {
+      "name": "season_year",
+      "type": "INTEGER",
+      "desc": "first year of the season",
+      "sample": "2003 .. 2024"
+     },
+     {
+      "name": "game_date",
+      "type": "DATE",
+      "desc": "date",
+      "sample": "2003-10-28 .. 2025-04-13"
+     },
+     {
+      "name": "game_id",
+      "type": "BIGINT",
+      "desc": "game key",
+      "sample": "20300001 .. 22401230"
+     },
+     {
+      "name": "team",
+      "type": "VARCHAR",
+      "desc": "shooting team's full name",
+      "sample": "Golden State Warriors, Phoenix Suns, Denver Nuggets, Sacramento Kings"
+     },
+     {
+      "name": "player_id",
+      "type": "BIGINT",
+      "desc": "player key",
+      "sample": "15 .. 1642530"
+     },
+     {
+      "name": "player",
+      "type": "VARCHAR",
+      "desc": "shooter",
+      "sample": "LeBron James, Carmelo Anthony, Russell Westbrook, Kevin Durant"
+     },
+     {
+      "name": "position",
+      "type": "VARCHAR",
+      "desc": "PG, SG, SF, PF, C ...",
+      "sample": "SG, PG, PF, SF"
+     },
+     {
+      "name": "position_group",
+      "type": "VARCHAR",
+      "desc": "G, F or C",
+      "sample": "G, F, C, NA"
+     },
+     {
+      "name": "home_team",
+      "type": "VARCHAR",
+      "desc": "home team abbreviation",
+      "sample": "GSW, PHX, LAL, DEN"
+     },
+     {
+      "name": "away_team",
+      "type": "VARCHAR",
+      "desc": "away team abbreviation",
+      "sample": "GSW, PHX, LAL, SAC"
+     },
+     {
+      "name": "made",
+      "type": "BOOLEAN",
+      "desc": "shot went in",
+      "sample": "true/false"
+     },
+     {
+      "name": "action_type",
+      "type": "VARCHAR",
+      "desc": "e.g. Jump Shot, Driving Layup Shot, Dunk Shot",
+      "sample": "Jump Shot, Layup Shot, Driving Layup Shot, Pullup Jump shot"
+     },
+     {
+      "name": "shot_type",
+      "type": "VARCHAR",
+      "desc": "2PT Field Goal or 3PT Field Goal",
+      "sample": "2PT Field Goal, 3PT Field Goal"
+     },
+     {
+      "name": "is_three",
+      "type": "BOOLEAN",
+      "desc": "three-point attempt",
+      "sample": "true/false"
+     },
+     {
+      "name": "zone",
+      "type": "VARCHAR",
+      "desc": "Restricted Area, In The Paint (Non-RA), Mid-Range, Left Corner 3, Right Corner 3, Above the Break 3, Backcourt",
+      "sample": "Restricted Area, Mid-Range, Above the Break 3, In The Paint (Non-RA)"
+     },
+     {
+      "name": "side",
+      "type": "VARCHAR",
+      "desc": "Left Side, Left Side Center, Center, Right Side Center, Right Side",
+      "sample": "Center, Left Side Center, Right Side Center, Left Side"
+     },
+     {
+      "name": "distance_band",
+      "type": "VARCHAR",
+      "desc": "Less Than 8 ft., 8-16 ft., 16-24 ft., 24+ ft., Back Court Shot",
+      "sample": "Less Than 8 ft., 24+ ft., 16-24 ft., 8-16 ft."
+     },
+     {
+      "name": "loc_x",
+      "type": "DOUBLE",
+      "desc": "x on the court in feet, hoop at 0, -25 to 25",
+      "sample": "-25.0 .. 25.0"
+     },
+     {
+      "name": "loc_y",
+      "type": "DOUBLE",
+      "desc": "y on the court in feet from the baseline",
+      "sample": "0.04999999999999982 .. 93.65"
+     },
+     {
+      "name": "distance",
+      "type": "INTEGER",
+      "desc": "shot distance in feet",
+      "sample": "0 .. 89"
+     },
+     {
+      "name": "quarter",
+      "type": "INTEGER",
+      "desc": "period (5+ is overtime)",
+      "sample": "1 .. 8"
+     },
+     {
+      "name": "secs_left",
+      "type": "INTEGER",
+      "desc": "seconds left in the period",
+      "sample": "0 .. 720"
+     }
+    ]
+   },
+   {
+    "name": "team_games",
+    "rows": 35678,
+    "desc": "One row per team per game, regular season and playoffs 2010-11 to 2023-24.",
+    "columns": [
+     {
+      "name": "season",
+      "type": "VARCHAR",
+      "desc": "like 2015-16",
+      "sample": "2023-24, 2013-14, 2021-22, 2015-16"
+     },
+     {
+      "name": "season_year",
+      "type": "INTEGER",
+      "desc": "first year of the season",
+      "sample": "2010 .. 2023"
+     },
+     {
+      "name": "game_date",
+      "type": "DATE",
+      "desc": "date",
+      "sample": "2010-10-26 .. 2024-06-17"
+     },
+     {
+      "name": "game_id",
+      "type": "BIGINT",
+      "desc": "game key",
+      "sample": "21000001 .. 42300405"
+     },
+     {
+      "name": "is_playoffs",
+      "type": "BOOLEAN",
+      "desc": "playoff game",
+      "sample": "true/false"
+     },
+     {
+      "name": "team_id",
+      "type": "BIGINT",
+      "desc": "",
+      "sample": "1610612737 .. 1610612766"
+     },
+     {
+      "name": "team",
+      "type": "VARCHAR",
+      "desc": "abbreviation",
+      "sample": "MIA, BOS, GSW, OKC"
+     },
+     {
+      "name": "team_name",
+      "type": "VARCHAR",
+      "desc": "full name",
+      "sample": "Miami Heat, Boston Celtics, Golden State Warriors, Oklahoma City Thunder"
+     },
+     {
+      "name": "opponent",
+      "type": "VARCHAR",
+      "desc": "opponent abbreviation",
+      "sample": "MIA, BOS, GSW, OKC"
+     },
+     {
+      "name": "is_home",
+      "type": "BOOLEAN",
+      "desc": "home game",
+      "sample": "true/false"
+     },
+     {
+      "name": "won",
+      "type": "BOOLEAN",
+      "desc": "won the game",
+      "sample": "true/false"
+     },
+     {
+      "name": "pts",
+      "type": "INTEGER",
+      "desc": "points scored",
+      "sample": "56 .. 176"
+     },
+     {
+      "name": "opp_pts",
+      "type": "INTEGER",
+      "desc": "points conceded",
+      "sample": "56 .. 176"
+     },
+     {
+      "name": "fgm",
+      "type": "INTEGER",
+      "desc": "field goals made",
+      "sample": "16 .. 65"
+     },
+     {
+      "name": "fga",
+      "type": "INTEGER",
+      "desc": "field goals attempted",
+      "sample": "59 .. 129"
+     },
+     {
+      "name": "fg3m",
+      "type": "INTEGER",
+      "desc": "threes made",
+      "sample": "0 .. 29"
+     },
+     {
+      "name": "fg3a",
+      "type": "INTEGER",
+      "desc": "threes attempted",
+      "sample": "3 .. 70"
+     },
+     {
+      "name": "ftm",
+      "type": "INTEGER",
+      "desc": "free throws made",
+      "sample": "0 .. 52"
+     },
+     {
+      "name": "fta",
+      "type": "INTEGER",
+      "desc": "free throws attempted",
+      "sample": "0 .. 64"
+     },
+     {
+      "name": "oreb",
+      "type": "INTEGER",
+      "desc": "offensive rebounds",
+      "sample": "0 .. 38"
+     },
+     {
+      "name": "dreb",
+      "type": "INTEGER",
+      "desc": "defensive rebounds",
+      "sample": "12 .. 60"
+     },
+     {
+      "name": "reb",
+      "type": "INTEGER",
+      "desc": "rebounds",
+      "sample": "17 .. 81"
+     },
+     {
+      "name": "ast",
+      "type": "INTEGER",
+      "desc": "assists",
+      "sample": "4 .. 50"
+     },
+     {
+      "name": "tov",
+      "type": "INTEGER",
+      "desc": "turnovers",
+      "sample": "1 .. 31"
+     },
+     {
+      "name": "stl",
+      "type": "INTEGER",
+      "desc": "steals",
+      "sample": "0 .. 22"
+     },
+     {
+      "name": "blk",
+      "type": "INTEGER",
+      "desc": "blocks",
+      "sample": "0 .. 20"
+     },
+     {
+      "name": "pf",
+      "type": "INTEGER",
+      "desc": "fouls committed",
+      "sample": "4 .. 42"
+     },
+     {
+      "name": "pfd",
+      "type": "INTEGER",
+      "desc": "fouls drawn",
+      "sample": "4 .. 42"
+     },
+     {
+      "name": "rest_days",
+      "type": "BIGINT",
+      "desc": "days since the team's previous game (null for the first game of a season)",
+      "sample": "0 .. 146"
+     }
+    ]
+   }
+  ]
+ }
+}

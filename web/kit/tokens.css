@@ -1,0 +1,148 @@
+/* Hack kit: design tokens and component styles.
+   Dark, mostly monochrome, one accent. Built for a 1440×810 recording stage.
+   Set the accent per project: <html style="--accent: #FF5A36"> */
+
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap");
+
+:root {
+  /* neutrals: near-black, never pure black */
+  --bg: #09090b;
+  --bg-raise: #101013;
+  --bg-card: #151519;
+  --bg-hover: #1c1c21;
+  --line: rgba(255, 255, 255, 0.07);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --text: #f2f1ee;
+  --text-2: #a3a3ab;
+  --text-3: #5d5d66;
+
+  /* one accent per project; it marks "your thing" and nothing else */
+  --accent: #ff5a36;
+  --accent-ink: #120805;
+  --accent-soft: color-mix(in oklab, var(--accent) 16%, transparent);
+  --accent-glow: color-mix(in oklab, var(--accent) 45%, transparent);
+
+  /* status, used quietly (mostly inside the swarm) */
+  --good: #5be3a8;
+  --bad: #ff6161;
+  --wait: #3a3a42;
+
+  /* type */
+  --font-display: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-ui: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", monospace;
+  --t-12: 12px; --t-14: 14px; --t-16: 16px; --t-20: 20px;
+  --t-28: 28px; --t-44: 44px; --t-72: 72px; --t-120: 120px;
+
+  /* space and shape */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px;
+  --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px;
+  --r-sm: 8px; --r-md: 14px; --r-lg: 22px; --r-pill: 999px;
+
+  /* motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --d-hover: 160ms; --d-ui: 320ms; --d-reveal: 700ms; --d-flight: 1400ms;
+}
+
+/* accent presets, one per idea */
+[data-accent="rashomon"] { --accent: #ff5a36; --accent-ink: #160704; }
+[data-accent="monkeys"]  { --accent: #ffd23f; --accent-ink: #171300; }
+[data-accent="silent"]   { --accent: #ffb547; --accent-ink: #171004; }
+[data-accent="lime"]     { --accent: #b8ff3b; --accent-ink: #0f1704; }
+[data-accent="rose"]     { --accent: #ff7aa2; --accent-ink: #19070d; }
+[data-accent="ice"]      { --accent: #7cc8ff; --accent-ink: #04111a; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--bg); color: var(--text); font-family: var(--font-ui); font-size: var(--t-16);
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+body { margin: 0; }
+::selection { background: var(--accent); color: var(--accent-ink); }
+
+/* ---------- type ---------- */
+.display { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.01em; line-height: 1.02; }
+.display em { font-style: italic; color: var(--accent); }
+.h-120 { font-size: var(--t-120); } .h-72 { font-size: var(--t-72); } .h-44 { font-size: var(--t-44); }
+.h-28 { font-size: var(--t-28); }
+.big-num { font-family: var(--font-ui); font-weight: 600; letter-spacing: -0.045em; line-height: 0.9;
+  font-variant-numeric: tabular-nums; }
+.eyebrow { font-family: var(--font-mono); font-size: var(--t-12); letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--text-3); }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--text-2); } .faint { color: var(--text-3); }
+
+/* ---------- surfaces ---------- */
+.card { background: var(--bg-card); border: 1px solid var(--line); border-radius: var(--r-lg); }
+.glass { background: color-mix(in oklab, var(--bg-raise) 72%, transparent); border: 1px solid var(--line);
+  border-radius: var(--r-lg); backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); }
+.hairline { height: 1px; background: var(--line); border: 0; }
+
+/* ---------- prompt bar: one big input, pointer-lit button ---------- */
+.prompt { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-2) var(--s-2) var(--s-5);
+  background: var(--bg-raise); border: 1px solid var(--line-strong); border-radius: var(--r-pill);
+  transition: border-color var(--d-ui) var(--ease-out), box-shadow var(--d-ui) var(--ease-out); }
+.prompt:focus-within { border-color: color-mix(in oklab, var(--accent) 55%, var(--line-strong));
+  box-shadow: 0 0 0 6px var(--accent-soft); }
+.prompt input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--text);
+  font: 400 var(--t-20)/1.3 var(--font-ui); padding: var(--s-3) 0; }
+.prompt input::placeholder { color: var(--text-3); }
+
+.btn { --mx: 50%; --my: 50%; position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: var(--s-2);
+  height: 52px; padding: 0 var(--s-5); border-radius: var(--r-pill); border: 0; cursor: pointer;
+  background: var(--accent); color: var(--accent-ink); font: 600 var(--t-16) var(--font-ui); letter-spacing: -0.01em;
+  transition: transform var(--d-hover) var(--ease-out); }
+.btn::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(140px circle at var(--mx) var(--my), rgba(255,255,255,0.55), transparent 60%);
+  transition: opacity var(--d-ui) var(--ease-out); }
+.btn:hover::before { opacity: 1; }
+.btn:active { transform: scale(0.97); }
+.btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line-strong); }
+.btn.ghost::before { background: radial-gradient(140px circle at var(--mx) var(--my), var(--accent-glow), transparent 60%); }
+.kbd { font: 500 var(--t-12) var(--font-mono); padding: 2px 6px; border-radius: 6px; background: rgba(0,0,0,0.18); }
+
+/* ---------- live counters ---------- */
+.counters { display: flex; gap: var(--s-7); }
+.counter .val { font: 500 var(--t-28) var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.counter .lab { margin-top: var(--s-1); }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent-glow);
+  animation: pulse 1.6s var(--ease-in-out) infinite; display: inline-block; }
+@keyframes pulse { 50% { opacity: 0.35; transform: scale(0.8); } }
+
+/* ---------- agent stream ---------- */
+.stream { display: grid; gap: var(--s-3); font-size: var(--t-14); }
+.stream .row { display: grid; grid-template-columns: 18px 1fr; gap: var(--s-3); align-items: start;
+  animation: rise var(--d-reveal) var(--ease-out) both; }
+.stream .row.old { opacity: 0.38; }
+.stream .glyph { width: 18px; height: 18px; border-radius: 6px; border: 1px solid var(--line-strong); margin-top: 1px; }
+.stream .row.tool .glyph { background: var(--accent-soft); border-color: var(--accent-glow); }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: var(--r-pill);
+  font: 500 var(--t-12) var(--font-mono); color: var(--text-2); background: var(--bg-hover); border: 1px solid var(--line); }
+.chip.accent { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-glow); }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); filter: blur(4px); } }
+
+/* ---------- word-by-word lit statement ---------- */
+.lit .w { opacity: 0.16; transition: opacity 500ms var(--ease-out), color 500ms var(--ease-out); }
+.lit .w.on { opacity: 1; }
+.lit .w.hot { color: var(--accent); }
+
+/* ---------- verdict card ---------- */
+.verdict { padding: var(--s-7); display: grid; gap: var(--s-5); }
+.verdict .stats { display: flex; gap: var(--s-7); padding-top: var(--s-5); border-top: 1px solid var(--line); }
+
+/* ---------- spec heat (Rashomon) ---------- */
+.spec { font: 400 var(--t-28)/1.45 var(--font-display); color: var(--text-2); }
+.spec .s { cursor: pointer; border-radius: 4px; transition: color var(--d-ui) var(--ease-out), background var(--d-ui) var(--ease-out);
+  text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.spec .s[data-heat] { color: var(--text); }
+.spec .s[data-heat="1"] { text-decoration-color: color-mix(in oklab, var(--accent) 35%, transparent); }
+.spec .s[data-heat="2"] { text-decoration-color: color-mix(in oklab, var(--accent) 65%, transparent); }
+.spec .s[data-heat="3"] { text-decoration-color: var(--accent); text-decoration-thickness: 3px; }
+.spec .s.sel { background: var(--accent-soft); color: var(--text); }
+
+/* ---------- film mode: build this on the day ---------- */
+.film, .film * { cursor: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+  .lit .w { opacity: 1; }
+}
