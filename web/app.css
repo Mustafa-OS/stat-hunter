@@ -304,3 +304,12 @@ body.film .tag { cursor: none; }
 .log-step .tool { font: 500 11px var(--font-mono); color: var(--accent); }
 .log-step p { margin: 2px 0 4px; font: 400 17px/1.4 var(--font-display); color: var(--text); }
 .log-step .m { display: block; font: 400 12px/1.5 var(--font-mono); color: var(--text-3); }
+
+/* hero fits a 1440x810 screen with the team strip */
+.hero-in { gap: 20px; transform: none; }
+.hero-in h1 { font-size: clamp(48px, 6.2vw, 96px); }
+.hero-in .sub { font-size: 18px; }
+.hero-team > div { background: rgba(12, 12, 15, 0.88); backdrop-filter: blur(6px); }
+.hero-team span { color: var(--text-2); }
+.hero-note { margin-top: -6px; color: var(--text-2); text-shadow: 0 0 12px #000, 0 0 4px #000; }
+@media (max-height: 760px) { .suggest { display: none; } }
