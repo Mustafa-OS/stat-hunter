@@ -45,6 +45,13 @@ Kick-off times turned out to be the myth: lunchtime, Monday-night and evening sl
 | **What runs on Modal** | Every worker agent runs in its own container through `Function.map`: **scouts** (one per sport) read the database schema and propose questions; **analysts** (one per question, up to 120 at once) write DuckDB SQL, run it read-only over the data Volume and repair their own query when it fails; **skeptics** name the most likely boring explanation and run a control query; **fact-checkers** search the web. The lead itself runs as a spawned Modal job, and the page is served by a Modal ASGI app. |
 | **What comes back** | Effect sizes, sample sizes, p-values, season-by-season splits, skeptic verdicts and sources, streamed to the page as events. The model never does the maths: `backend/stats.py` computes every number. |
 
+## Watch the agents work
+
+- **The agent team** runs across the top of the page: the lead, the scouts, the analysts, the skeptics and the fact-checkers. Each box lights up while its agents are running, counts how many Modal containers it has launched, and says what it is doing ("6 running · 3 done", "2 new · 1 known"). Hover a box to see what that agent does.
+- **Click any question** (a cloud of particles, or a tag) to see which agents worked on it: who proposed it, how many tries the analyst needed to get working SQL and how long it took, what came back, whether it cleared the luck bar, and what the skeptic and fact-checker concluded.
+- **The lead's trail.** When the hunt ends, the results page lists every call the lead agent made, in its own words, next to what it sent to Modal and what came back.
+- **Challenge a stat.** Open any card and tell the skeptic what you think explains it ("it's just team strength", "home advantage"). A fresh skeptic agent starts in its own Modal container, turns your doubt into a control query, runs it over the real data and reports back in about 20 seconds, with the numbers and the SQL. For example, "home advantage explains it" against the NBA first-shot card: restricted to road teams only, teams that made their first shot still won 44.9% against 40.3%, in 13 of 14 seasons.
+
 ## Why you can trust the cards
 
 An agent that tests 100 questions will find 5 "significant" ones by pure luck. Stat Hunter is built around that problem:
@@ -69,6 +76,8 @@ browser ──POST /api/hunt──► web (Modal ASGI) ──spawn──► hunt
                                                            ├─ skeptic_fn.map   (control queries)
                                                            └─ checker_fn.map   (web search)
                                        Volume stat-hunter-data: cricket / football / nba .duckdb (read-only)
+
+browser ──POST /api/challenge {card, doubt}──► web ──► skeptic_fn.remote  (one fresh container, ~20 s)
 ```
 
 SQL written by agents runs in DuckDB **read-only**, with external file and network access disabled, a time limit and a row limit (`backend/sqlrun.py`).
@@ -104,6 +113,8 @@ The page also replays recorded hunts with no backend: `python3 -m http.server -d
 - `backend/sqlrun.py`: the sandboxed SQL runner.
 - `backend/app.py`: the Modal app (workers, lead job, web API).
 - `backend/ingest.py`: raw downloads to DuckDB, plus the catalog the agents read.
+- `scripts/save_run.py`: start a live hunt and save it as a replayable recording in `web/runs/`.
+- `scripts/deploy.sh`: deploy to Modal and retire containers still running old code.
 - `web/`: the page (no build step). A WebGL particle swarm with one cloud per question flows through three columns: *the agent decides → runs on Modal → what comes back*.
 
 ## Made at the event, and before it
