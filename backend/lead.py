@@ -75,6 +75,9 @@ Aim for at least one card per sport if the data allows. Never publish something 
 
 The luck bar: every question tested in this run raises the bar for all of them (Benjamini-Hochberg false discovery control across every test).
 Testing junk makes real findings harder to prove, so be choosy, but you need volume to find gold: about 25-35 questions per sport is right for the first wave.
+With millions of rows almost anything looks 'significant', so the system also demands replication: a finding must point the same way
+in significantly more seasons than chance (a sign test across seasons) and in both the early and late halves of the data.
+Prefer findings with a big, fan-relevant effect size over tiny effects that are merely precise.
 
 How to work:
 1. scout each sport with a sharp, specific brief (situations, pressure, timing, fatigue, venues, officials, streaks, conventions people take for granted...).
@@ -135,7 +138,7 @@ def make_lead(run: Run, fan: Callable[[str, list], list]):
         f = r["finding"]
         return (f"{r['id']} [{r['sport']}] {'PASS' if r.get('passed') else 'fail'}: {r['question']} | {r['metric']}: "
                 f"{r['focus_label']} {fmt(f['focus'], r['kind'])} (n={f['n_focus']:,}) vs {r['baseline_label']} {fmt(f['baseline'], r['kind'])} "
-                f"(n={f['n_baseline']:,}), lift {f['lift']:+.0%}, p={f['p']:.1g}, seasons agree {f['consistency']:.0%} | {r.get('verdict', '')}"
+                f"(n={f['n_baseline']:,}), lift {f['lift']:+.0%}, p={f['p']:.1g}, {f['seasons_agree']}/{f['seasons_total']} seasons agree | {r.get('verdict', '')}"
                 + (f" | flags: {'; '.join(f['flags'])}" if f["flags"] else ""))
 
     @beta_tool
@@ -200,7 +203,7 @@ def make_lead(run: Run, fan: Callable[[str, list], list]):
             f = r.get("finding") or {}
             ok_n += bool(r.get("ok"))
             run.emit("result", step=step, id=hid, sport=r["sport"], ok=r.get("ok", False), error=r.get("error", ""),
-                     metric=r.get("metric"), kind=r.get("kind"), focus_label=r.get("focus_label"), baseline_label=r.get("baseline_label"),
+                     metric=r.get("metric"), metric_kind=r.get("kind"), focus_label=r.get("focus_label"), baseline_label=r.get("baseline_label"),
                      focus=f.get("focus"), baseline=f.get("baseline"), n_focus=f.get("n_focus"), n_baseline=f.get("n_baseline"),
                      lift=f.get("lift"), p=f.get("p"), consistency=f.get("consistency"), tries=r.get("tries"), secs=r.get("secs"))
         rebar()
@@ -277,6 +280,7 @@ def make_lead(run: Run, fan: Callable[[str, list], list]):
                 "focus": {"label": r["focus_label"], "value": f["focus"], "n": f["n_focus"]},
                 "baseline": {"label": r["baseline_label"], "value": f["baseline"], "n": f["n_baseline"]},
                 "early": f["early"], "late": f["late"], "seasons": f["seasons"], "consistency": f["consistency"],
+                "seasons_agree": f["seasons_agree"], "seasons_total": f["seasons_total"], "p_seasons": f["p_seasons"],
                 "p": f["p"], "p_adj": r.get("p_adj", f["p"]), "tests_in_run": len(tested),
                 "skeptic": {k: (r.get("skeptic") or {}).get(k) for k in ("explanation", "control", "survived", "effect_ratio", "note")},
                 "novelty": "known" if nov.get("known") else "new" if nov.get("known") is False else "unchecked",

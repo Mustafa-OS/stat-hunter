@@ -32,6 +32,9 @@ class Finding:
     late: dict = field(default_factory=dict)
     seasons: list = field(default_factory=list)  # [{"season", "focus", "baseline", "n_focus"}]
     consistency: float = 0.0     # share of qualifying seasons with the same sign as the overall effect
+    seasons_agree: int = 0
+    seasons_total: int = 0
+    p_seasons: float = 1.0       # sign test: could the season-by-season agreement be chance? (robust to correlated rows)
     flags: list = field(default_factory=list)    # data-quality warnings
     error: str = ""
 
@@ -127,7 +130,9 @@ def evaluate(rows: list[dict], kind: str) -> Finding:
         seasons.append({"season": y, "focus": a["value"], "baseline": c["value"], "n_focus": a["n"], "n_baseline": c["n"]})
     qual = [s for s in seasons if s["n_focus"] >= MIN_SEASON_N and s["n_baseline"] >= MIN_SEASON_N]
     sign = 1 if effect >= 0 else -1
-    consistency = (sum(1 for s in qual if (s["focus"] - s["baseline"]) * sign > 0) / len(qual)) if qual else 0.0
+    agree = sum(1 for s in qual if (s["focus"] - s["baseline"]) * sign > 0)
+    consistency = agree / len(qual) if qual else 0.0
+    p_seasons = float(st.binomtest(agree, len(qual), 0.5, alternative="greater").pvalue) if qual else 1.0
     if qual and max(s["n_focus"] for s in qual) > 0.5 * f["n"] and len(qual) > 2:
         flags.append("over half the focus cases come from one season")
     if len(qual) < 3:
@@ -155,7 +160,7 @@ def evaluate(rows: list[dict], kind: str) -> Finding:
     return Finding(ok=True, kind=kind, focus=f["value"], baseline=b["value"], n_focus=f["n"], n_baseline=b["n"],
                    effect=effect, lift=effect / b["value"] if b["value"] else 0.0, z=z, p=p,
                    early=halves.get("early", {}), late=halves.get("late", {}), seasons=seasons,
-                   consistency=consistency, flags=flags)
+                   consistency=consistency, seasons_agree=agree, seasons_total=len(qual), p_seasons=p_seasons, flags=flags)
 
 
 def bh_threshold(pvals: list[float], q: float = 0.05) -> float:
@@ -174,13 +179,15 @@ def survives(f: Finding, bar: float) -> tuple[bool, str]:
     if not f.ok:
         return False, f.error or "query failed"
     if f.p > bar or bar == 0:
-        return False, f"could be luck once you allow for {''}every question tested (p={f.p:.2g}, bar {bar:.2g})"
+        return False, f"could be luck once you allow for every question tested (p={f.p:.2g}, bar {bar:.2g})"
     if f.early and f.late:
         if (f.early["focus"] - f.early["baseline"]) * (f.late["focus"] - f.late["baseline"]) <= 0:
             return False, f"flips direction between {f.early['from']}-{f.early['to']} and {f.late['from']}-{f.late['to']}"
+    if f.seasons_total >= 6 and f.p_seasons > 0.05:
+        return False, f"only {f.seasons_agree} of {f.seasons_total} seasons agree: could be a few big seasons"
     if f.seasons and f.consistency < 0.6:
         return False, f"only holds in {f.consistency:.0%} of seasons"
-    return True, f"holds in {f.consistency:.0%} of seasons, early and late"
+    return True, f"same direction in {f.seasons_agree} of {f.seasons_total} seasons, early and late"
 
 
 def adjusted_p(p: float, rank: int, m: int) -> float:

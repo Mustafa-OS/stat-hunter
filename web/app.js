@@ -1,0 +1,575 @@
+// Stat Hunter page. One event stream (live from Modal or replayed from a recording) drives everything:
+// particles (one small cloud per question) flow left to right through three columns:
+//   THE AGENT DECIDES (question pool) -> RUNS ON MODAL (containers) -> WHAT COMES BACK (luck chart)
+import { Swarm, K, rng } from "./kit/swarm.js";
+import { renderCard, esc, fmtVal, fmtN, luck } from "./card.js";
+
+const qs = new URLSearchParams(location.search);
+const FILM = qs.has("film");
+const SPEED = Number(qs.get("speed")) || 1;
+const API = (qs.get("api") || "").replace(/\/$/, "");
+if (FILM) document.documentElement.classList.add("film");
+
+const $ = (id) => document.getElementById(id);
+const css = getComputedStyle(document.documentElement);
+const ACCENT = css.getPropertyValue("--accent").trim() || "#ff5a36";
+
+/* ------------------------------------------------------------------ particles */
+const P = 40, QMAX = 170, N = 10000, BG0 = P * QMAX;
+const swarm = new Swarm($("gl"), {
+  count: N, size: 2.3, soft: 0.65,
+  palette: {
+    [K.HIDDEN]: ["#000000", 0, 0], [K.DIM]: ["#2c2c33", 0.55, 0.9], [K.BASE]: ["#9a9aa4", 0.85, 1],
+    [K.WAIT]: ["#e8e8ee", 0.95, 1.05], [K.GOOD]: ["#5be3a8", 1, 1.15], [K.BAD]: ["#ff6161", 0.6, 0.9],
+    [K.ACCENT]: [ACCENT, 1, 1.45], [K.BRIGHT]: ["#ffffff", 1, 1.25],
+  },
+});
+const R = rng(42);
+const golden = Math.PI * (3 - Math.sqrt(5));
+const STAY = 9, TRAVEL = P - STAY; // STAY particles keep a marker in the question pool; TRAVEL particles fly to Modal and back
+const sun = (n) => Array.from({ length: n }, (_, k) => [Math.cos(k * golden) * Math.sqrt((k + 0.5) / n), Math.sin(k * golden) * Math.sqrt((k + 0.5) / n)]);
+const unitStay = sun(STAY), unitTravel = sun(TRAVEL);
+
+function heroShape() {
+  const w = innerWidth, h = innerHeight, cx = w / 2, cy = h / 2, Rr = Math.min(w, h) * 0.46;
+  return (i) => {
+    const a = (i / N) * Math.PI * 2 * 7.0 + R() * 0.4, band = 1 + (R() - 0.5) * 0.28 + Math.sin(i * 0.013) * 0.05;
+    return [cx + Math.cos(a) * Rr * band * 1.45, cy + Math.sin(a) * Rr * band * 0.95];
+  };
+}
+function dust() { return () => [R() * innerWidth, innerHeight * 0.08 + R() * innerHeight * 0.84]; }
+swarm.place(heroShape());
+swarm.setKinds((i) => (i % 3 === 0 ? K.BASE : K.DIM));
+
+/* ------------------------------------------------------------------ state */
+const S = {
+  Q: new Map(), order: [], bySport: { football: [], cricket: [], nba: [] },
+  bar: 0, tested: 0, containers: 0, cards: [], done: null, t: 0, started: false,
+  jobs: [], jobDone: 0, jobKind: "", busy: new Set(), steps: 0,
+};
+const SPORTS = ["football", "cricket", "nba"];
+const SPORT_NAME = { football: "Football", cricket: "Cricket", nba: "NBA" };
+
+/* ------------------------------------------------------------------ geometry */
+let G = null;
+function geometry() {
+  const W = innerWidth, H = innerHeight, pad = 28, hdr = 64, lanes = 196, gap = 36;
+  const top = hdr + 64, bottom = H - lanes - 26;
+  const aW = Math.round(W * 0.235), bW = Math.round(W * 0.2), cX = pad + aW + gap + bW + gap;
+  const A = { x: pad, y: top, w: aW, h: bottom - top };
+  const B = { x: pad + aW + gap, y: top, w: bW, h: bottom - top };
+  const C = { x: cX + 70, y: top + 34, w: W - pad - cX - 70, h: bottom - top - 66 };
+  $("lanes").style.gridTemplateColumns = `${pad + aW + gap / 2}px ${bW + gap}px 1fr`;
+  G = { W, H, pad, top, bottom, A, B, C, colX: [A.x, B.x, cX] };
+  return G;
+}
+
+function poolSlot(q) {
+  const { A } = G, list = S.bySport[q.sport], k = list.indexOf(q.id);
+  const areaH = (A.h - 3 * 22) / 3, si = SPORTS.indexOf(q.sport);
+  const y0 = A.y + si * (areaH + 22) + 22;
+  const cell = Math.max(14, Math.min(26, Math.sqrt((A.w * areaH) / Math.max(list.length, 40))));
+  const cols = Math.max(1, Math.floor(A.w / cell));
+  return { x: A.x + (k % cols + 0.5) * cell, y: y0 + (Math.floor(k / cols) + 0.5) * cell, r: cell * 0.36 };
+}
+
+function cellRect(j, n) {
+  const { B } = G;
+  const cols = Math.max(1, Math.ceil(Math.sqrt((n * B.w) / B.h)));
+  const rows = Math.ceil(n / cols), cell = Math.min(B.w / cols, B.h / rows, 64);
+  const ox = B.x + (B.w - cols * cell) / 2, oy = B.y;
+  return { x: ox + (j % cols) * cell, y: oy + Math.floor(j / cols) * cell, s: cell };
+}
+
+const LMAX = 0.6;
+function chartX(lift) { const { C } = G; const v = Math.sign(lift) * Math.sqrt(Math.min(Math.abs(lift), LMAX) / LMAX); return C.x + C.w / 2 + v * (C.w / 2) * 0.92; }
+const YMAX = Math.sqrt(30);
+function lp(p) { return p > 0 ? Math.min(30, -Math.log10(p)) : 30; }
+function chartY(p) { const { C } = G; return C.y + C.h - (Math.sqrt(lp(p)) / YMAX) * C.h; }
+
+/* ------------------------------------------------------------------ cluster motion */
+// which: "all" (both parts to one spot, the pool), "travel" (only the travelling part)
+function moveQ(q, x, y, r, opts = {}, which = "travel") {
+  const a = q.idx * P;
+  if (which === "all") {
+    q.pool = { x, y, r };
+    swarm.to((i) => (i < a + STAY ? [x + unitStay[i - a][0] * r * 0.45, y + unitStay[i - a][1] * r * 0.45] : [x + unitTravel[i - a - STAY][0] * r, y + unitTravel[i - a - STAY][1] * r]),
+      { duration: 1.1, stagger: 0.35, drift: 0.8, bow: 0.18, only: (i) => i >= a && i < a + P, ...opts });
+  } else {
+    swarm.to((i) => [x + unitTravel[i - a - STAY][0] * r, y + unitTravel[i - a - STAY][1] * r],
+      { duration: 1.1, stagger: 0.35, drift: 0.8, bow: 0.18, only: (i) => i >= a + STAY && i < a + P, ...opts });
+  }
+  q.pos = { x, y, r };
+}
+// kind of the travelling part, and of the pool marker
+function kindQ(q, k, marker = k) {
+  const a = q.idx * P;
+  for (let i = a; i < a + STAY; i++) swarm.kind(i, marker === K.BASE ? K.DIM : marker);
+  for (let i = a + STAY; i < a + P; i++) swarm.kind(i, k);
+  q.kind = k;
+}
+
+/* ------------------------------------------------------------------ stage furniture */
+const stage = $("stage");
+function el(tag, cls, html, style) { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; if (style) Object.assign(e.style, style); return e; }
+function px(v) { return `${Math.round(v)}px`; }
+
+function buildStage() {
+  geometry();
+  stage.innerHTML = "";
+  const heads = [
+    ["01", "The agent <b>decides</b>", "questions it chose to test"],
+    ["02", "Runs on <b>Modal</b>", "one container per analyst"],
+    ["03", "What comes <b>back</b>", "every answer, against the luck bar"],
+  ];
+  heads.forEach(([n, t, sub], i) => {
+    stage.append(el("div", "col-h", `<span class="n">${n}</span><span class="eyebrow">${t}</span>`, { left: px(G.colX[i]) }));
+    stage.append(el("div", "col-sub", sub, { left: px(G.colX[i]), top: px(G.top - 26) }));
+  });
+  const { A } = G, areaH = (A.h - 3 * 22) / 3;
+  SPORTS.forEach((s, si) => {
+    stage.append(el("div", "sport-lab", `${SPORT_NAME[s]}<span id="sl-${s}"></span>`, { left: px(A.x), top: px(A.y + si * (areaH + 22)) }));
+  });
+  // chart axes
+  const { C } = G;
+  [[1, "1 in 10"], [3, "1 in 1,000"], [6, "1 in a million"], [12, "1 in a trillion"], [30, "beyond 1 in 10³⁰"]].forEach(([l, lab]) => {
+    stage.append(el("div", "axis y", lab, { left: px(C.x - 76), width: "68px", top: px(chartY(10 ** -l)) }));
+  });
+  stage.append(el("div", "axis title", "← lower in the situation", { left: px(C.x), top: px(C.y + C.h + 12) }));
+  stage.append(el("div", "axis title", "higher in the situation →", { left: px(C.x + C.w - 190), top: px(C.y + C.h + 12), width: "190px", textAlign: "right" }));
+  stage.append(el("div", "axis title", "↑ how unlikely it's luck", { left: px(C.x - 76), top: px(C.y - 30) }));
+  const bl = el("div", "bar-label", "", { left: px(C.x + 8), top: px(C.y + C.h) });
+  bl.id = "barLabel"; stage.append(bl);
+  drawCells();
+}
+
+function drawCells() {
+  stage.querySelectorAll(".cell").forEach((c) => c.remove());
+  const n = S.jobs.length;
+  S.jobs.forEach((id, j) => {
+    const r = cellRect(j, n), c = el("div", "cell", "", { left: px(r.x + 2), top: px(r.y + 2), width: px(r.s - 4), height: px(r.s - 4) });
+    c.id = `cell-${j}`;
+    if (S.busy.has(id)) c.classList.add("busy");
+    stage.append(c);
+  });
+}
+
+/* luck bar + chart grid on the 2D canvas */
+const fx = $("fx"), ctx = fx.getContext("2d");
+let barShown = 0;
+function drawFx() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  if (fx.width !== Math.round(innerWidth * dpr)) { fx.width = Math.round(innerWidth * dpr); fx.height = Math.round(innerHeight * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, innerWidth, innerHeight);
+  if (!S.started || !G || S.view === "results") return;
+  const { C } = G;
+  ctx.strokeStyle = "rgba(255,255,255,0.05)"; ctx.lineWidth = 1;
+  for (const l of [1, 3, 6, 12, 30]) { const y = Math.round(chartY(10 ** -l)) + 0.5; ctx.beginPath(); ctx.moveTo(C.x, y); ctx.lineTo(C.x + C.w, y); ctx.stroke(); }
+  ctx.strokeStyle = "rgba(255,255,255,0.10)";
+  const mx = Math.round(C.x + C.w / 2) + 0.5; ctx.beginPath(); ctx.moveTo(mx, C.y); ctx.lineTo(mx, C.y + C.h); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(C.x, C.y + C.h + 0.5); ctx.lineTo(C.x + C.w, C.y + C.h + 0.5); ctx.stroke();
+  // the bar rises smoothly
+  const target = S.bar > 0 ? S.bar : (S.tested ? 1e-30 : 0.05);
+  const tl = lp(target);
+  barShown += (tl - barShown) * 0.06;
+  if (S.tested || S.bar) {
+    const y = C.y + C.h - (Math.sqrt(barShown) / YMAX) * C.h;
+    const g = ctx.createLinearGradient(0, y - 40, 0, y);
+    g.addColorStop(0, "rgba(255,90,54,0)"); g.addColorStop(1, "rgba(255,90,54,0.07)");
+    ctx.fillStyle = g; ctx.fillRect(C.x, y - 40, C.w, 40);
+    ctx.strokeStyle = ACCENT; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]); ctx.lineDashOffset = -performance.now() / 60;
+    ctx.beginPath(); ctx.moveTo(C.x, y); ctx.lineTo(C.x + C.w, y); ctx.stroke(); ctx.setLineDash([]);
+    const bl = $("barLabel");
+    if (bl) { bl.style.top = px(y - 4); bl.textContent = S.bar > 0 ? `luck bar: ${luck(S.bar)} · ${fmtN(S.tested)} tests` : `luck bar: nothing clears it yet · ${fmtN(S.tested)} tests`; }
+  }
+  // lines from a busy container back toward the chart, faint
+}
+
+/* ------------------------------------------------------------------ tags pinned to clusters */
+const tags = new Map();
+function tagFor(q, cls, html) {
+  let t = tags.get(q.id);
+  if (!t) { t = el("div", "tag"); document.body.append(t); tags.set(q.id, t); }
+  t.className = `tag ${cls}`;
+  t.innerHTML = html;
+  return t;
+}
+function dropTag(id) { const t = tags.get(id); if (t) { t.remove(); tags.delete(id); } }
+function placeTags() {
+  const want = [];
+  for (const [id, t] of tags) {
+    const q = S.Q.get(id);
+    if (!q || !q.pos) continue;
+    const [x, y] = swarm.at(q.idx * P + STAY);
+    const right = x > innerWidth - 300;
+    want.push({ t, x: right ? x - 252 - q.pos.r : x + q.pos.r + 4, y, h: t.offsetHeight || 40 });
+  }
+  // keep tags from sitting on top of each other: push down in order of y
+  want.sort((a, b) => a.y - b.y);
+  let floor = -1e9;
+  for (const w of want) { const top = Math.max(w.y - w.h / 2, floor + 6); floor = top + w.h; w.t.style.left = px(w.x); w.t.style.top = px(top + w.h / 2); }
+}
+function shortQ(q) { const s = q.question || ""; return s.length > 90 ? s.slice(0, 88) + "…" : s; }
+function refreshTags() {
+  // show the strongest passing findings, the ones under cross-examination, the killed and the published
+  const passing = [...S.Q.values()].filter((q) => q.res && q.res.pass && !q.killed && !q.card)
+    .sort((a, b) => Math.abs(b.res.lift) - Math.abs(a.res.lift)).slice(0, 4);
+  const keep = new Set(passing.map((q) => q.id));
+  for (const q of S.Q.values()) if (q.card || q.killed || q.examining) keep.add(q.id);
+  for (const id of [...tags.keys()]) if (!keep.has(id)) dropTag(id);
+  for (const id of keep) {
+    const q = S.Q.get(id);
+    if (!q.res) continue;
+    const v = `${esc(q.res.focus_label || "")} ${fmtVal(q.res.focus, q.res.metric_kind === "rate" ? "pct" : "num")} vs ${fmtVal(q.res.baseline, q.res.metric_kind === "rate" ? "pct" : "num")}`;
+    const cls = q.card ? "star" : q.killed ? "bad" : "good";
+    const pre = q.card ? "★ card" : q.killed ? "killed" : q.examining ? "on trial" : SPORT_NAME[q.sport];
+    tagFor(q, cls, `<span class="s">${pre}</span><span class="q">${esc(shortQ(q))}</span><span class="v">${v}</span>`);
+  }
+}
+
+/* ------------------------------------------------------------------ lanes */
+function feed(lane, html, { big = false, keep = 4 } = {}) {
+  const f = $(`feed${lane}`);
+  [...f.children].forEach((c) => c.classList.add("old"));
+  const it = el("div", `item${big ? " big" : ""}`, html);
+  f.prepend(it);
+  while (f.children.length > keep) f.lastChild.remove();
+  ["A", "B", "C"].forEach((l) => $(`lane${l}`).classList.toggle("on", l === lane));
+  return it;
+}
+function litWords(node, text, prefix = "") {
+  node.innerHTML = prefix + text.split(/\s+/).map((w) => `<span class="w">${esc(w)}</span>`).join(" ");
+  const ws = [...node.querySelectorAll(".w")];
+  ws.forEach((w, i) => setTimeout(() => w.classList.add("on"), (i * 55) / SPEED));
+}
+function clock(t) { const m = Math.floor(t / 60), s = Math.floor(t % 60); $("clock").textContent = `${m}:${String(s).padStart(2, "0")}`; }
+function counters() {
+  $("cQ").textContent = S.Q.size; $("cC").textContent = S.containers; $("cT").textContent = S.tested;
+  $("cP").textContent = [...S.Q.values()].filter((q) => q.res && q.res.pass && !q.killed).length;
+  $("cK").textContent = S.cards.length;
+  SPORTS.forEach((s) => { const e = $(`sl-${s}`); if (e) e.textContent = S.bySport[s].length ? `${S.bySport[s].length}` : ""; });
+}
+
+/* ------------------------------------------------------------------ the event handler */
+const TOOL_WORD = { scout: "scout", add_questions: "dig deeper", test: "test", cross_examine: "cross-examine", fact_check: "fact-check", publish: "publish", finish: "finish" };
+const JOB_WORD = { scout: "scouts", analyst: "analysts", skeptic: "skeptics", checker: "fact-checkers" };
+
+function addQuestion(h, follow) {
+  if (S.Q.has(h.id) || S.order.length >= QMAX) return;
+  const q = { ...h, idx: S.order.length, follow };
+  S.Q.set(h.id, q); S.order.push(h.id); S.bySport[h.sport]?.push(h.id);
+}
+
+function startJobs(ids, kind) {
+  S.jobs = ids.slice(0, 160); S.jobDone = 0; S.jobKind = kind; S.busy = new Set(S.jobs);
+  drawCells();
+  S.jobs.forEach((id, j) => {
+    const q = S.Q.get(id);
+    if (!q) return;
+    const r = cellRect(j, S.jobs.length);
+    q.cell = j;
+    kindQ(q, K.WAIT);
+    moveQ(q, r.x + r.s / 2, r.y + r.s / 2, Math.min(r.s * 0.34, 12), { delay: (j / S.jobs.length) * 0.6, duration: 1.0 });
+  });
+}
+function jobBack(id, ok) {
+  if (!S.busy.has(id)) return;
+  S.busy.delete(id); S.jobDone++;
+  const j = S.jobs.indexOf(id), c = $(`cell-${j}`);
+  if (c) { c.classList.remove("busy"); if (ok) { c.classList.add("flash"); setTimeout(() => c.classList.remove("flash"), 260); } }
+  updateModalLine();
+}
+let modalLine = null;
+function updateModalLine() {
+  if (!modalLine) return;
+  const n = S.jobs.length, d = S.jobDone;
+  modalLine.querySelector(".prog").innerHTML = `<span class="${d === n ? "ok" : "acc"}">${d}/${n} back</span>${d < n ? ` · ${n - d} still running` : ""}`;
+}
+
+function placeResult(q) {
+  const r = q.res;
+  if (!r.ok) { kindQ(q, K.DIM, K.DIM); const p = poolSlot(q); moveQ(q, p.x, p.y, p.r * 0.7, { duration: 0.9 }, "all"); return; }
+  const x = chartX(r.lift || 0), y = chartY(r.p);
+  const big = Math.min(11, 5 + Math.log10((r.n_focus || 10) + 1) * 1.2);
+  kindQ(q, q.card ? K.ACCENT : q.killed ? K.BAD : r.pass ? K.GOOD : K.BASE);
+  moveQ(q, x + (R() - 0.5) * 6, y + (R() - 0.5) * 6, q.card ? big * 1.5 : big, { duration: 1.2 });
+}
+
+function apply(e) {
+  S.t = e.t; clock(e.t);
+  switch (e.kind) {
+    case "phase":
+      if (e.prompt) $("runPrompt").textContent = `“${e.prompt}”`;
+      break;
+    case "decide": {
+      S.steps++;
+      const it = feed("A", "", { big: true, keep: 3 });
+      litWords(it, e.why || "", `<span class="tool">${TOOL_WORD[e.tool] || e.tool}</span>`);
+      $("laneAn").textContent = `step ${e.step}`;
+      if (e.tool === "cross_examine" || e.tool === "fact_check") (e.ids || []).forEach((id) => { const q = S.Q.get(id); if (q) q.examining = true; });
+      refreshTags();
+      break;
+    }
+    case "modal": {
+      S.containers += e.containers || 0;
+      modalLine = feed("B", `<span class="t">${e.job}</span>${esc(e.what)}<br><span class="m prog"></span>`, { keep: 4 });
+      $("laneBn").textContent = `${S.containers} containers so far`;
+      if (e.ids && e.ids.length) startJobs(e.ids, e.job);
+      else { S.jobs = Array.from({ length: e.containers || 0 }, (_, i) => `_${e.job}${i}`); S.busy = new Set(S.jobs); S.jobDone = 0; drawCells(); }
+      updateModalLine();
+      break;
+    }
+    case "hypotheses": {
+      (e.items || []).forEach((h) => addQuestion(h, e.follow_up));
+      // scout containers are done: clear them
+      S.jobs.forEach((id) => jobBack(id, true));
+      // fly each new question from the dust into its pool slot
+      const items = (e.items || []).map((h) => S.Q.get(h.id)).filter(Boolean);
+      for (const q of S.Q.values()) if (!q.res && q.kind !== K.WAIT) { const p = poolSlot(q); moveQ(q, p.x, p.y, p.r, { duration: 0.8, stagger: 0.1 }, "all"); }
+      items.forEach((q, k) => { kindQ(q, e.follow_up ? K.BRIGHT : K.BASE, e.follow_up ? K.BRIGHT : K.BASE); const p = poolSlot(q); moveQ(q, p.x, p.y, p.r, { delay: (k / Math.max(items.length, 1)) * 1.2, duration: 1.4, stagger: 0.5 }, "all"); });
+      if (e.follow_up) feed("A", `<span class="tool">dig deeper</span>${items.map((q) => esc(q.question)).slice(0, 2).join(" · ")}`, { keep: 3 });
+      counters();
+      break;
+    }
+    case "result": {
+      const q = S.Q.get(e.id);
+      if (!q) break;
+      q.res = { ...e, pass: false };
+      S.tested++;
+      jobBack(e.id, e.ok);
+      placeResult(q);
+      counters();
+      break;
+    }
+    case "bar": {
+      S.bar = e.threshold_p;
+      const passed = new Set(e.passed || []);
+      for (const q of S.Q.values()) if (q.res) { const was = q.res.pass; q.res.pass = passed.has(q.id); if (was !== q.res.pass && !q.killed && !q.card) kindQ(q, q.res.pass ? K.GOOD : q.res.ok ? K.BASE : K.DIM); }
+      const it = feed("C", `<span class="t">bar</span>Luck bar is now <span class="acc">${S.bar > 0 ? luck(S.bar) : "unreachable"}</span> after ${fmtN(e.tested)} tests. <span class="ok">${passed.size} clear it.</span>`, { keep: 4 });
+      refreshTags(); counters();
+      break;
+    }
+    case "back":
+      feed("C", `<span class="t">back</span>${esc(e.summary)}`, { keep: 4 });
+      break;
+    case "verdict": {
+      const q = S.Q.get(e.id);
+      if (!q) break;
+      jobBack(e.id, true);
+      q.examining = false;
+      q.killed = e.survived === false;
+      q.survived = e.survived;
+      q.verdict = e;
+      if (q.res) placeResult(q);
+      feed("C", e.survived ? `<span class="ok">✓ holds up</span> ${esc(shortQ(q))}<br><span class="m">${esc(e.note || "")}</span>`
+        : e.survived === false ? `<span class="no">✗ explained away</span> ${esc(shortQ(q))}<br><span class="m">${esc(e.explanation || e.note || "")}</span>`
+        : `<span class="m">? ${esc(e.note || "")}</span>`, { keep: 4 });
+      refreshTags(); counters();
+      break;
+    }
+    case "novelty": {
+      const q = S.Q.get(e.id);
+      jobBack(e.id, true);
+      if (q) { q.examining = false; q.novelty = e.known ? "known" : e.known === false ? "new" : "unclear"; q.noveltyNote = e.note; if (q.res) placeResult(q); }
+      feed("C", `${e.known ? `<span class="m">already known</span>` : `<span class="acc">new</span>`} ${esc(q ? shortQ(q) : e.id)}<br><span class="m">${esc(e.note || "")}</span>`, { keep: 4 });
+      refreshTags();
+      break;
+    }
+    case "card": {
+      const c = e.card, q = S.Q.get(c.id);
+      S.cards.push(c);
+      if (q) { q.card = c; if (q.res) placeResult(q); }
+      feed("C", `<span class="acc">★ card</span> ${esc(c.headline)}`, { keep: 4 });
+      moment(c);
+      refreshTags(); counters();
+      break;
+    }
+    case "done":
+      S.done = e;
+      $("liveDot").style.visibility = "hidden";
+      feed("A", "", { big: true, keep: 3 }).innerHTML = `<span class="tool">done</span>${esc(e.summary || "")}`;
+      setTimeout(() => showResults(), 2600 / SPEED);
+      break;
+    case "error":
+      feed("C", `<span class="no">error</span> ${esc(e.message)}`, { keep: 4 });
+      break;
+  }
+}
+
+/* ------------------------------------------------------------------ card moments and results */
+const momentQ = [];
+let momentBusy = false;
+function moment(c) { momentQ.push(c); if (!momentBusy) nextMoment(); }
+function nextMoment() {
+  const c = momentQ.shift();
+  const m = $("moment");
+  if (!c) { momentBusy = false; m.classList.remove("on"); return; }
+  momentBusy = true;
+  m.innerHTML = ""; m.append(renderCard(c));
+  requestAnimationFrame(() => m.classList.add("on"));
+  setTimeout(() => { m.classList.remove("on"); setTimeout(nextMoment, 700); }, 4200 / SPEED);
+}
+
+function showResults() {
+  if (!S.cards.length) { feed("C", `<span class="m">No finding survived every check this time. That's the point: it only reports what's real.</span>`); return; }
+  S.view = "results";
+  for (const id of [...tags.keys()]) dropTag(id);
+  $("stage").classList.add("gone"); $("lanes").classList.add("gone");
+  // particles: everything into a dim ring, cards' clusters bright
+  const w = innerWidth, h = innerHeight, Rr = Math.min(w, h) * 0.62;
+  swarm.to((i) => { const a = (i / N) * Math.PI * 2 * 3 + R() * 0.3, b = 1 + (R() - 0.5) * 0.18; return [w / 2 + Math.cos(a) * Rr * b * 1.35, h / 2 + Math.sin(a) * Rr * b * 0.9]; },
+    { duration: 2.2, stagger: 1.2, drift: 1.2 });
+  swarm.setKinds((i) => (i < BG0 && S.order[Math.floor(i / P)] && S.Q.get(S.order[Math.floor(i / P)])?.card ? K.ACCENT : i % 4 === 0 ? K.BASE : K.DIM));
+  const r = $("results");
+  const tested = S.tested, passed = [...S.Q.values()].filter((q) => q.res && q.res.pass).length;
+  r.innerHTML = `<div class="res-head"><div><div class="eyebrow">The hunt is over</div><h2 class="display">${S.cards.length} stat${S.cards.length === 1 ? "" : "s"} <em>nobody</em> told you.</h2>
+    <p>${esc(S.done?.summary || "")}</p></div>
+    <div class="res-stats counters"><div class="counter"><div class="val mono">${fmtN(S.Q.size)}</div><div class="lab eyebrow">questions</div></div>
+    <div class="counter"><div class="val mono">${fmtN(S.containers)}</div><div class="lab eyebrow">Modal containers</div></div>
+    <div class="counter"><div class="val mono">${fmtN(passed)}</div><div class="lab eyebrow">cleared the bar</div></div>
+    <div class="counter hot"><div class="val mono">${S.cards.length}</div><div class="lab eyebrow">survived everything</div></div></div></div>
+    <div class="grid-cards"></div>`;
+  const grid = r.querySelector(".grid-cards");
+  S.cards.forEach((c, i) => { const k = renderCard(c); k.style.animation = `rise 800ms var(--ease-out) ${i * 140}ms both`; k.onclick = () => detail(c); grid.append(k); });
+  r.append(graveyard());
+  r.classList.add("on");
+}
+
+function graveyard() {
+  const all = [...S.Q.values()];
+  const failed = all.filter((q) => q.res && !q.res.ok).length;
+  const luckN = all.filter((q) => q.res && q.res.ok && !q.res.pass).length;
+  const killed = all.filter((q) => q.killed);
+  const known = all.filter((q) => q.novelty === "known" && !q.card);
+  const g = el("section", "grave");
+  const items = [
+    ...killed.map((q) => `<div class="grave-item"><span class="s">${SPORT_NAME[q.sport]} · explained away</span><span class="q">${esc(q.question)}</span><span class="why">${esc(q.verdict?.explanation || q.verdict?.note || "")} ${q.verdict?.note ? `<span class="m">${esc(q.verdict.note)}</span>` : ""}</span></div>`),
+    ...known.map((q) => `<div class="grave-item"><span class="s">${SPORT_NAME[q.sport]} · already known</span><span class="q">${esc(q.question)}</span><span class="why">${esc(q.noveltyNote || "")}</span></div>`),
+  ];
+  g.innerHTML = `<div><div class="eyebrow">The graveyard</div><h3 class="display">What didn't make it, and why.</h3>
+    <p class="sub">An agent that only shows you hits is lying to you. Every question tested raises the bar for the others, and the skeptic and fact-checker get a veto.</p></div>
+    <div class="grave-stats">
+      <div class="grave-stat"><div class="val">${fmtN(luckN)}</div><div class="lab">answered, but could be luck once you allow for ${fmtN(S.tested)} tests</div></div>
+      <div class="grave-stat"><div class="val">${fmtN(killed.length)}</div><div class="lab">cleared the bar, then the skeptic explained them away</div></div>
+      <div class="grave-stat"><div class="val">${fmtN(known.length)}</div><div class="lab">real, but already known: the fact-checker found them online</div></div>
+      <div class="grave-stat"><div class="val">${fmtN(failed)}</div><div class="lab">the data couldn't answer honestly (too few cases, or no clean query)</div></div>
+    </div>
+    ${items.length ? `<div class="grave-list">${items.join("")}</div>` : ""}
+    <div class="res-actions"><button class="btn ghost sm" id="replayBtn">Replay the hunt</button><button class="btn ghost sm" id="newBtn">Start a new hunt</button></div>`;
+  g.querySelector("#replayBtn").onclick = () => location.reload();
+  g.querySelector("#newBtn").onclick = () => { location.href = location.pathname + (API ? `?api=${encodeURIComponent(API)}` : ""); };
+  return g;
+}
+
+function detail(c) {
+  const d = $("detail");
+  d.innerHTML = `<div class="detail-in"><div></div><div class="detail-side card-x" style="width:auto">
+    <div class="eyebrow">The question</div><div class="cx-head" style="font-size:24px">${esc(c.question)}</div>
+    <div class="eyebrow">How it was tested</div><p class="cx-text">One analyst agent wrote this SQL and ran it in its own Modal container over ${fmtN(c.focus.n + c.baseline.n)} ${esc(c.unit || "cases")}. Raw p = ${c.p.toExponential(1)}, after allowing for all ${fmtN(c.tests_in_run)} questions: ${luck(c.p_adj)}.</p>
+    <pre>${esc(c.sql)}</pre>
+    ${c.skeptic && c.skeptic.explanation ? `<div class="eyebrow">The skeptic</div><p class="cx-text">${esc(c.skeptic.explanation)} Control: ${esc(c.skeptic.control || "")} ${esc(c.skeptic.note || "")}</p>` : ""}
+    ${c.sources && c.sources.length ? `<div class="eyebrow">Fact-check sources</div>${c.sources.map((s) => `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s)}</a>`).join("")}` : ""}
+    <div class="detail-actions"><button class="btn sm" id="dlPng">Download card</button><button class="btn ghost sm" id="closeD">Close</button></div></div></div>`;
+  d.querySelector(".detail-in").firstElementChild.replaceWith(renderCard(c));
+  d.classList.add("on");
+  d.onclick = (ev) => { if (ev.target === d) d.classList.remove("on"); };
+  $("closeD").onclick = () => d.classList.remove("on");
+  $("dlPng").onclick = async () => {
+    try {
+      const { toPng } = await import("https://esm.sh/html-to-image@1");
+      const url = await toPng(d.querySelector(".detail-in > .card-x"), { pixelRatio: 2, backgroundColor: "#09090b" });
+      const a = document.createElement("a"); a.href = url; a.download = `stat-hunter-${c.id}.png`; a.click();
+    } catch (err) { console.error(err); }
+  };
+}
+
+/* ------------------------------------------------------------------ start: hero -> hunt */
+function enterHunt(prompt) {
+  if (S.started) return;
+  S.started = true;
+  $("hero").classList.add("gone");
+  $("hdr").classList.remove("gone");
+  $("stage").classList.remove("gone");
+  $("lanes").classList.remove("gone");
+  $("runPrompt").textContent = `“${prompt}”`;
+  buildStage();
+  swarm.to(dust(), { duration: 2.0, stagger: 0.9, drift: 1.4 });
+  swarm.setKinds((i) => (i % 5 === 0 ? K.DIM : K.HIDDEN));
+  for (let i = BG0; i < N; i++) swarm.kind(i, i % 3 === 0 ? K.DIM : K.HIDDEN);
+}
+
+/* a playback queue so bursts of events land one after another */
+let queue = [], playing = false, lastT = 0, demoMode = false;
+function enqueue(evts) { queue.push(...evts); if (!playing) pump(); }
+function pump() {
+  const e = queue.shift();
+  if (!e) { playing = false; return; }
+  playing = true;
+  apply(e);
+  let wait;
+  if (demoMode) { const gap = Math.max(0, (queue[0]?.t ?? e.t) - e.t); wait = Math.min(gap, e.kind === "result" ? 0.12 : 1.6) * 1000 / SPEED; if (e.kind === "decide") wait = Math.max(wait, 1500 / SPEED); }
+  else wait = queue.length > 40 ? 15 : e.kind === "result" ? 45 : e.kind === "decide" ? 900 : 120;
+  setTimeout(pump, wait);
+}
+
+async function startLive(prompt) {
+  enterHunt(prompt);
+  try {
+    const r = await fetch(`${API}/api/hunt`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt }) });
+    if (!r.ok) throw new Error(`could not start (${r.status})`);
+    const { id } = await r.json();
+    history.replaceState(null, "", `?run=${id}${API ? `&api=${encodeURIComponent(API)}` : ""}`);
+    watch(id);
+  } catch (err) { showErr(`${err.message}. Showing a recorded hunt instead.`); startDemo(); }
+}
+
+async function watch(id) {
+  let chunk = 0, misses = 0;
+  const t0 = performance.now();
+  const tick = setInterval(() => { if (!S.done) clock((performance.now() - t0) / 1000); }, 500);
+  while (true) {
+    try {
+      const r = await fetch(`${API}/api/runs/${id}?chunk=${chunk}`);
+      if (r.ok) {
+        const d = await r.json();
+        if (d.events.length) enqueue(d.events);
+        chunk = d.next;
+        if (d.finished) break;
+      } else if (++misses > 60) throw new Error("run not found");
+    } catch (err) { if (++misses > 60) { showErr(err.message); break; } }
+    await new Promise((res) => setTimeout(res, 800));
+  }
+  clearInterval(tick);
+}
+
+async function startDemo(file) {
+  demoMode = true;
+  const url = file || qs.get("demo") || "runs/demo.json";
+  try {
+    const d = await (await fetch(url.endsWith(".json") ? url : `runs/${url}.json`)).json();
+    enterHunt(d.prompt || "Anything. Surprise me.");
+    enqueue(d.events);
+  } catch (err) { showErr(`couldn't load the recording (${err.message})`); }
+}
+
+function showErr(m) { const e = el("div", "err", esc(m)); document.body.append(e); setTimeout(() => e.remove(), 6000); }
+
+/* ------------------------------------------------------------------ hero wiring */
+$("form").addEventListener("submit", (ev) => { ev.preventDefault(); const p = $("q").value.trim() || "Anything. Surprise me."; startLive(p); });
+$("demoBtn").addEventListener("click", () => { history.replaceState(null, "", "?demo"); startDemo(); });
+document.querySelectorAll("#suggest button").forEach((b) => b.addEventListener("click", () => { $("q").value = b.textContent; $("q").focus(); }));
+document.querySelectorAll(".btn").forEach((b) => b.addEventListener("pointermove", (ev) => {
+  const r = b.getBoundingClientRect(); b.style.setProperty("--mx", `${ev.clientX - r.left}px`); b.style.setProperty("--my", `${ev.clientY - r.top}px`);
+}));
+// the hero sentence lights up word by word
+(() => { const s = $("heroSub"); const words = s.textContent.trim().split(/\s+/); s.innerHTML = words.map((w) => `<span class="w">${esc(w)}</span>`).join(" ");
+  [...s.children].forEach((w, i) => setTimeout(() => w.classList.add("on"), 600 + i * 70)); })();
+addEventListener("resize", () => { if (!S.started) { swarm.place(heroShape()); return; } buildStage(); for (const q of S.Q.values()) { if (q.res) { const p = poolSlot(q); moveQ(q, p.x, p.y, p.r, { duration: 0.01, stagger: 0 }, "all"); placeResult(q); } else { const p = poolSlot(q); moveQ(q, p.x, p.y, p.r, { duration: 0.01, stagger: 0 }, "all"); } } });
+addEventListener("keydown", (ev) => { if (ev.key === "Escape") $("detail").classList.remove("on"); });
+
+if (qs.has("run")) { enterHunt("…"); watch(qs.get("run")); }
+else if (qs.has("demo")) startDemo();
+
+(function loop() { requestAnimationFrame(loop); drawFx(); placeTags(); })();
+window.__S = S; window.__swarm = swarm;

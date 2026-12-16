@@ -1,1 +1,71 @@
-<!doctype html><title>Stat Hunter</title><p>UI coming</p>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Stat Hunter</title>
+  <meta name="description" content="An AI that hunts for sports stats nobody has noticed: football, cricket and the NBA. Claude agents on Modal." />
+  <link rel="stylesheet" href="kit/tokens.css" />
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <canvas id="gl"></canvas>
+  <canvas id="fx"></canvas>
+
+  <!-- hero -->
+  <section id="hero" class="layer">
+    <div class="hero-in">
+      <div class="eyebrow"><span class="live-dot"></span> Stat Hunter · Football · Cricket · NBA</div>
+      <h1 class="display">Find the stat <em>nobody</em> knows.</h1>
+      <p class="sub lit" id="heroSub">A team of Claude agents asks a hundred questions, tests every one in parallel on Modal against decades of real data, throws out the flukes, and keeps only what's real, new and surprising.</p>
+      <form class="prompt" id="form">
+        <input id="q" autocomplete="off" placeholder="What should it hunt for?" value="Anything. Surprise me." />
+        <button class="btn" type="submit">Start the hunt <span class="kbd">↵</span></button>
+      </form>
+      <div class="suggest" id="suggest">
+        <button>Pressure: what changes when it matters most?</button>
+        <button>Christmas, holidays and odd scheduling</button>
+        <button>Fatigue, travel and back-to-backs</button>
+        <button>Things referees and umpires do</button>
+      </div>
+      <div class="hero-row">
+        <button class="btn ghost sm" id="demoBtn">Watch a recorded hunt</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- header -->
+  <header id="hdr" class="gone">
+    <div class="brand"><span class="mark"></span>Stat Hunter</div>
+    <div class="runprompt" id="runPrompt"></div>
+    <div class="counters">
+      <div class="counter"><div class="val mono" id="cQ">0</div><div class="lab eyebrow">Questions</div></div>
+      <div class="counter"><div class="val mono" id="cC">0</div><div class="lab eyebrow">Modal containers</div></div>
+      <div class="counter"><div class="val mono" id="cT">0</div><div class="lab eyebrow">Tested</div></div>
+      <div class="counter"><div class="val mono" id="cP">0</div><div class="lab eyebrow">Survive</div></div>
+      <div class="counter hot"><div class="val mono" id="cK">0</div><div class="lab eyebrow">Cards</div></div>
+    </div>
+    <div class="clock"><span class="live-dot" id="liveDot"></span><span id="clock">0:00</span></div>
+  </header>
+
+  <!-- stage: column headings, container cells, axes; the particles are on #gl -->
+  <section id="stage" class="layer gone"></section>
+
+  <!-- three lanes -->
+  <section id="lanes" class="gone">
+    <div class="lane" id="laneA"><div class="lane-h"><span class="eyebrow"><span class="dot"></span>The agent decides</span><span class="eyebrow" id="laneAn"></span></div><div class="feed" id="feedA"></div></div>
+    <div class="lane" id="laneB"><div class="lane-h"><span class="eyebrow"><span class="dot"></span>Runs on Modal</span><span class="eyebrow" id="laneBn"></span></div><div class="feed" id="feedB"></div></div>
+    <div class="lane" id="laneC"><div class="lane-h"><span class="eyebrow"><span class="dot"></span>What comes back</span><span class="eyebrow" id="laneCn"></span></div><div class="feed" id="feedC"></div></div>
+  </section>
+
+  <div class="toolbar" id="toolbar" hidden>
+    <button class="btn ghost sm" id="toResults" hidden>See the cards</button>
+  </div>
+
+  <section id="moment"></section>
+  <section id="results"></section>
+  <section id="detail"></section>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
