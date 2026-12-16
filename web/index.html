@@ -4,7 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Stat Hunter</title>
-  <meta name="description" content="An AI that hunts for sports stats nobody has noticed: football, cricket and the NBA. Claude agents on Modal." />
+  <meta name="description" content="The AI research desk for sports broadcasters: verified, never-heard-before stats for football, cricket and the NBA, found by Claude agents on Modal." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&display=swap" />
   <link rel="stylesheet" href="kit/tokens.css" />
   <link rel="stylesheet" href="app.css" />
 </head>
@@ -14,31 +16,37 @@
 
   <!-- hero -->
   <section id="hero" class="layer">
+    <nav class="hero-nav"><div class="brand"><span class="mark"></span>Stat Hunter</div><span class="nav-tag">The AI research desk for sports broadcasters</span><button class="btn ghost sm" id="demoBtn">Watch a recorded hunt</button></nav>
     <div class="hero-in">
-      <div class="eyebrow"><span class="live-dot"></span> Stat Hunter · Football · Cricket · NBA</div>
+      <div class="eyebrow"><span class="live-dot"></span> For broadcasters · commentators · sports desks</div>
       <h1 class="display">Find the stat <em>nobody</em> knows.</h1>
-      <p class="sub lit" id="heroSub">A team of Claude agents asks a hundred questions, tests every one in parallel on Modal against decades of real data, throws out the flukes, and keeps only what's real, new and surprising.</p>
+      <p class="sub lit" id="heroSub">Verified stats nobody has heard, ready for tonight's broadcast. A team of Claude agents tests a hundred angles against 25 years of data on Modal, kills the flukes, and hands your desk graphics ready for air.</p>
+      <div class="sports-row" id="sportTiles">
+        <button type="button" class="sport-tile fb" data-sport="football" data-prompt="Football: what do fans and pundits get wrong?" style="--img:url(img/football-stadium.jpg)">
+          <span class="st-name">Football</span><span class="st-data">44,000 matches · 2000 to 2025</span>
+          <span class="st-logos"><span class="lg"><img src="img/logos/premier-league.svg" alt="Premier League"></span><span class="lg"><img src="img/logos/laliga.svg" alt="LaLiga"></span><span class="lg"><img src="img/logos/bundesliga.svg" alt="Bundesliga"></span><span class="lg"><img src="img/logos/serie-a.svg" alt="Serie A"></span><span class="lg txt">LIGUE 1</span></span>
+        </button>
+        <button type="button" class="sport-tile cr" data-sport="cricket" data-prompt="Cricket: what really happens in the death overs?" style="--img:url(img/cricket-ground.jpg)">
+          <span class="st-name">Cricket</span><span class="st-data">5.2 million balls · Tests, ODIs, T20Is</span>
+          <span class="st-logos"><span class="lg"><img src="img/logos/icc.svg" alt="ICC"></span><span class="lg"><img src="img/logos/ipl.svg" alt="IPL"></span><span class="lg txt">MEN · WOMEN</span></span>
+        </button>
+        <button type="button" class="sport-tile nba" data-sport="nba" data-prompt="NBA: what changes in the fourth quarter?" style="--img:url(img/nba-arena.jpg)">
+          <span class="st-name">Basketball</span><span class="st-data">4.5 million shots · 2000 to 2025</span>
+          <span class="st-logos"><span class="lg"><img src="img/logos/nba.svg" alt="NBA"></span><span class="lg txt">EVERY SHOT · EVERY GAME</span></span>
+        </button>
+      </div>
       <form class="prompt" id="form">
-        <input id="q" autocomplete="off" placeholder="What should it hunt for?" value="Anything. Surprise me." />
+        <input id="q" autocomplete="off" placeholder="What's on air tonight?" value="Anything. Surprise me." />
         <button class="btn" type="submit">Start the hunt <span class="kbd">↵</span></button>
       </form>
-      <div class="suggest" id="suggest">
-        <button>Pressure: what changes when it matters most?</button>
-        <button>Christmas, holidays and odd scheduling</button>
-        <button>Fatigue, travel and back-to-backs</button>
-        <button>Things referees and umpires do</button>
-      </div>
       <div class="hero-team" id="heroTeam">
-        <div><b>Lead</b><span>plans the hunt, makes every call</span></div><i>→</i>
-        <div><b>Scouts</b><span>propose questions</span></div><i>→</i>
+        <div><b>Lead</b><span>plans and makes every call</span></div><i>→</i>
+        <div><b>Scouts</b><span>propose angles</span></div><i>→</i>
         <div><b>100+ analysts</b><span>write and run the SQL</span></div><i>→</i>
         <div><b>Skeptics</b><span>try to explain it away</span></div><i>→</i>
         <div><b>Fact-checkers</b><span>search the web</span></div>
       </div>
-      <div class="hero-note">Every agent is Claude, and every one runs in its own Modal container.</div>
-      <div class="hero-row">
-        <button class="btn ghost sm" id="demoBtn">Watch a recorded hunt</button>
-      </div>
+      <div class="hero-note">Every agent is Claude, each in its own Modal container. League logos belong to their owners; no affiliation.</div>
     </div>
   </section>
 
@@ -52,11 +60,18 @@
   <!-- stage: column headings, container cells, axes; the particles are on #gl -->
   <section id="stage" class="layer gone"></section>
 
-  <!-- three lanes -->
+  <!-- bottom: the lead's latest decision, and the scoreboard -->
   <section id="lanes" class="gone">
     <div class="lane" id="laneA"><div class="lane-h"><span class="eyebrow"><span class="dot"></span>The lead agent decides</span><span class="eyebrow" id="laneAn"></span></div><div class="feed" id="feedA"></div></div>
-    <div class="lane" id="laneB"><div class="lane-h"><span class="eyebrow"><span class="dot"></span>Runs on Modal</span><span class="eyebrow" id="laneBn"></span></div><div class="feed" id="feedB"></div></div>
-    <div class="lane" id="laneC"><div class="lane-h"><span class="eyebrow"><span class="dot"></span>What comes back</span><span class="eyebrow" id="laneCn"></span></div><div class="feed" id="feedC"></div></div>
+    <div class="lane board" id="board">
+      <div class="bd"><span class="v" id="bQ">0</span><span class="l">questions</span></div><i>›</i>
+      <div class="bd"><span class="v" id="bT">0</span><span class="l">tested on Modal</span></div><i>›</i>
+      <div class="bd"><span class="v" id="bP">0</span><span class="l">beat the luck bar</span></div><i>›</i>
+      <div class="bd"><span class="v" id="bS">0</span><span class="l">survived the skeptic</span></div><i>›</i>
+      <div class="bd hot"><span class="v" id="bK">0</span><span class="l">on-air cards</span></div>
+    </div>
+    <div class="lane" id="laneB" hidden><span id="laneBn"></span><div class="feed" id="feedB"></div></div>
+    <div class="lane" id="laneC" hidden><span id="laneCn"></span><div class="feed" id="feedC"></div></div>
   </section>
 
   <div class="toolbar" id="toolbar" hidden>

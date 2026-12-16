@@ -1,8 +1,8 @@
 # Stat Hunter
 
-**An AI that hunts for sports stats nobody has noticed, across football, cricket and the NBA, and proves they're real before it shows you.**
+**The AI research desk for sports broadcasters: it finds stats nobody has said on air, across football, cricket and the NBA, proves they're real, and hands over the graphic.**
 
-Type a theme, or just "surprise me". A team of Claude agents proposes a hundred questions. Modal tests every one in parallel, each in its own container, against decades of real data: 5.2 million cricket balls, 4.5 million NBA shots and 44,000 football matches. The agents throw out the flukes, send a skeptic after the survivors, check the web for anything already known, and publish only what is **real, new and surprising** as shareable stat cards.
+Type a theme, or just "surprise me". A team of Claude agents proposes a hundred questions. Modal tests every one in parallel, each in its own container, against decades of real data: 5.2 million cricket balls, 4.5 million NBA shots and 44,000 football matches. The agents throw out the flukes, send a skeptic after the survivors, check the web for anything already known, and publish only what is **real, new and surprising** as stat cards and 1080p on-air graphics.
 
 Built for the Pre-Christmas Hack (General track: *best AI agent built using Modal*).
 
@@ -15,6 +15,20 @@ Built for the Pre-Christmas Hack (General track: *best AI agent built using Moda
 | A card lands | The graveyard | How it was tested |
 |---|---|---|
 | ![](docs/img/card.jpg) | ![](docs/img/graveyard.jpg) | ![](docs/img/detail.jpg) |
+
+## Who it's for
+
+Every broadcast needs a stat the audience hasn't heard. Today a researcher finds one by hand: a hunch, a query, a spreadsheet, and no time to check whether it's luck or already all over the internet. Stat Hunter does that work in minutes and shows its proof.
+
+- **Broadcasters' research desks** prepare stats for commentators and graphics before every match.
+- **Commentators and pundits** get a line they can say with confidence, with the numbers behind it.
+- **Club media, sports newsrooms and fantasy or betting content teams** need fresh, checked angles every day.
+
+**How it would make money.** A per-seat subscription for desks, priced per hunt; an API that drops verified cards straight into a broadcaster's graphics system; and match-prep packs ordered by fixture ("Arsenal v Chelsea, Saturday"). The costs are Claude tokens and Modal seconds: a hunt today uses about 12 minutes of analyst work spread over 100+ containers, finished in about 5 minutes.
+
+**What's next.** Fixture-based match prep, more competitions and player-tracking data, and graphics templates in each broadcaster's own brand.
+
+The league logos on the page are trademarks of their owners and only show which competitions the data covers. Stat Hunter isn't affiliated with any of them. Photos are from Pixabay (sources in `web/img/SOURCES.md`).
 
 ## What it found today
 

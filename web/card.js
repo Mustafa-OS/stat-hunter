@@ -1,6 +1,35 @@
 // Stat card rendering. renderCard(card) -> HTMLElement. Used live, in the results grid and in the detail view.
 
 const SPORT = { nba: "NBA", cricket: "Cricket", football: "Football" };
+export const SPORT_COL = { football: "#3ddc84", cricket: "#58a6ff", nba: "#ff9f1c" };
+const PHOTO = { football: "img/football-ball.jpg", cricket: "img/cricket-bat.jpg", nba: "img/nba-court.jpg" };
+const VENUE = { football: "img/football-stadium.jpg", cricket: "img/cricket-ground.jpg", nba: "img/nba-arena.jpg" };
+// League logos are trademarks of their owners, shown only to say which competitions the data covers.
+const LG = {
+  pl: ["premier-league", "Premier League"], laliga: ["laliga", "LaLiga"], bundesliga: ["bundesliga", "Bundesliga"], seriea: ["serie-a", "Serie A"],
+  ipl: ["ipl", "IPL"], icc: ["icc", "ICC"], nba: ["nba", "NBA"],
+};
+const lg = (k) => `<span class="lg"><img src="img/logos/${LG[k][0]}.svg" alt="${LG[k][1]}"></span>`;
+const ligue1 = `<span class="lg txt">LIGUE 1</span>`;
+export const LOGOS = {
+  football: ["pl", "laliga", "bundesliga", "seriea"].map(lg).join("") + ligue1,
+  cricket: lg("icc") + lg("ipl"),
+  nba: lg("nba"),
+};
+/** The competitions a card is about, from its question and SQL; all of the sport's when it doesn't say. */
+export function leagueLogos(c) {
+  const t = `${c.question} ${c.sql} ${c.metric} ${c.headline}`.toLowerCase();
+  if (c.sport === "football") {
+    const hit = [["premier league", "pl"], ["la liga", "laliga"], ["laliga", "laliga"], ["bundesliga", "bundesliga"], ["serie a", "seriea"]].filter(([w]) => t.includes(w)).map(([, k]) => k);
+    const l1 = t.includes("ligue 1");
+    return hit.length || l1 ? [...new Set(hit)].map(lg).join("") + (l1 ? ligue1 : "") : LOGOS.football;
+  }
+  if (c.sport === "cricket") {
+    const ipl = /\bipl\b/.test(t), intl = /\b(t20i|odi|test)\b/.test(t);
+    return ipl && !intl ? lg("ipl") : intl && !ipl ? lg("icc") : LOGOS.cricket;
+  }
+  return LOGOS[c.sport] || "";
+}
 
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -33,14 +62,15 @@ function seasonsSvg(seasons, effect) {
     const h = (Math.abs(v) / m) * (mid - 3);
     const same = Math.sign(v) === Math.sign(effect);
     const y = v >= 0 ? mid - h : mid;
-    return `<rect x="${(i * bw + bw * 0.18).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" height="${Math.max(h, 1).toFixed(1)}" rx="1.5" fill="${same ? "var(--accent)" : "#4a4a52"}" opacity="${same ? 0.9 : 0.8}"/>`;
+    return `<rect x="${(i * bw + bw * 0.18).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" height="${Math.max(h, 1).toFixed(1)}" rx="1.5" fill="${same ? "var(--sc, var(--accent))" : "#4a4a52"}" opacity="${same ? 0.9 : 0.8}"/>`;
   }).join("");
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="rgba(255,255,255,0.12)"/>${bars}</svg>`;
 }
 
 export function renderCard(c, { compact = false } = {}) {
   const el = document.createElement("article");
-  el.className = "card-x";
+  el.className = `card-x sp-${c.sport}`;
+  el.style.setProperty("--sc", SPORT_COL[c.sport] || "var(--accent)");
   el.dataset.id = c.id;
   const fmt = c.format;
   const max = Math.max(c.focus.value, c.baseline.value) || 1;
@@ -53,7 +83,8 @@ export function renderCard(c, { compact = false } = {}) {
     ? `<div class="cx-skeptic"><b>Skeptic's test:</b> ${esc(c.skeptic.explanation)} ${c.skeptic.survived ? `<span class="ok" style="color:var(--good)">Held up: ${Math.round((c.skeptic.effect_ratio || 0) * 100)}% of the effect remained after the control.</span> <span class="ctl">Control: ${esc(c.skeptic.control || "")}</span>` : ""}</div>`
     : "";
   el.innerHTML = `
-    <div class="cx-top"><span class="cx-sport">${SPORT[c.sport] || esc(c.sport)} · ${esc(c.metric)}</span><span class="cx-badges">${nov}<span class="chip good">Survived ${c.skeptic && c.skeptic.explanation ? 3 : 2} checks</span></span></div>
+    <div class="cx-band" style="--img:url(${PHOTO[c.sport] || ""})"><div class="cx-band-row"><span class="cx-sport"><i class="sdot"></i>${SPORT[c.sport] || esc(c.sport)}</span><span class="cx-logos">${leagueLogos(c)}</span></div>
+      <div class="cx-band-row"><span class="cx-metric">${esc(c.metric)}</span><span class="cx-badges">${nov}<span class="chip good">Survived ${c.skeptic && c.skeptic.explanation ? 3 : 2} checks</span></span></div></div>
     <h3 class="cx-head">${esc(c.headline)}</h3>
     <div class="cx-num"><span class="big-num">${esc(c.big_number)}</span><span class="lab">${esc(c.big_label)}</span></div>
     <div class="cx-bars">
@@ -64,5 +95,20 @@ export function renderCard(c, { compact = false } = {}) {
     ${seasons.length >= 2 ? `<div class="cx-seasons">${seasonsSvg(c.seasons, effect)}<div class="cx-row"><span>${seasons[0].season}</span><span>${c.seasons_total ? `Same direction in ${c.seasons_agree} of ${c.seasons_total} seasons` : `Same direction in ${agree}% of seasons`}</span><span>${seasons[seasons.length - 1].season}</span></div></div>` : ""}
     ${compact ? "" : `<p class="cx-text">${esc(c.explainer)}</p>${sk}`}
     <div class="cx-foot"><span class="luck">Chance it's luck: ${luck(Math.max(c.p_adj || 0, c.p_seasons || 0))}</span><span>${fmtN(c.tests_in_run)} questions tested · stat-hunter</span></div>`;
+  return el;
+}
+
+/** The card as a broadcast lower third over the venue: what a sports desk would put on air. */
+export function onAir(c) {
+  const el = document.createElement("div");
+  el.className = `onair sp-${c.sport}`;
+  el.style.setProperty("--sc", SPORT_COL[c.sport] || "var(--accent)");
+  el.style.setProperty("--img", `url(${VENUE[c.sport] || ""})`);
+  const logos = leagueLogos(c), many = (logos.match(/class="lg/g) || []).length > 2;
+  el.innerHTML = `<div class="oa-frame"><div class="oa-bug"><span class="mark"></span>STAT HUNTER <b>VERIFIED</b></div>
+    <div class="oa-third"><div class="oa-logos${many ? " many" : ""}">${logos}</div>
+      <div class="oa-main"><div class="oa-kicker">${SPORT[c.sport] || esc(c.sport)} · ${esc(c.metric)}</div><div class="oa-head">${esc(c.headline)}</div></div>
+      <div class="oa-num"><b>${esc(c.big_number)}</b></div></div>
+    <div class="oa-sub">${esc(c.big_label)} · ${c.seasons_total ? `${c.seasons_agree} of ${c.seasons_total} seasons agree` : ""}</div></div>`;
   return el;
 }

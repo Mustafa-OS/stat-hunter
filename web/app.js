@@ -2,7 +2,7 @@
 // particles (one small cloud per question) flow left to right through three columns:
 //   THE AGENT DECIDES (question pool) -> RUNS ON MODAL (containers) -> WHAT COMES BACK (luck chart)
 import { Swarm, K, rng } from "./kit/swarm.js";
-import { renderCard, esc, fmtVal, fmtN, luck } from "./card.js";
+import { renderCard, onAir, esc, fmtVal, fmtN, luck, SPORT_COL, LOGOS } from "./card.js";
 
 const qs = new URLSearchParams(location.search);
 const FILM = qs.has("film");
@@ -22,6 +22,9 @@ const swarm = new Swarm($("gl"), {
     [K.HIDDEN]: ["#000000", 0, 0], [K.DIM]: ["#3c3c46", 0.75, 0.95], [K.BASE]: ["#9a9aa4", 0.85, 1],
     [K.WAIT]: ["#e8e8ee", 0.95, 1.05], [K.GOOD]: ["#5be3a8", 1, 1.15], [K.BAD]: ["#ff6161", 0.6, 0.9],
     [K.ACCENT]: [ACCENT, 1, 1.45], [K.BRIGHT]: ["#ffffff", 1, 1.25],
+    // one colour per sport: football, cricket, NBA; the D kinds are the same sport, answered but not past the luck bar
+    [K.S1]: ["#3ddc84", 1, 1.08], [K.S2]: ["#58a6ff", 1, 1.08], [K.S3]: ["#ff9f1c", 1, 1.08],
+    [K.S1D]: ["#2c8a58", 0.6, 0.95], [K.S2D]: ["#3a6fae", 0.6, 0.95], [K.S3D]: ["#a8681a", 0.6, 0.95],
   },
 });
 const R = rng(42);
@@ -39,7 +42,7 @@ function heroShape() {
 }
 function dust() { return () => [R() * innerWidth, innerHeight * 0.08 + R() * innerHeight * 0.84]; }
 swarm.place(heroShape());
-swarm.setKinds((i) => (i % 3 === 0 ? K.BASE : K.DIM));
+swarm.setKinds((i) => (i % 3 === 0 ? [K.S1D, K.S2D, K.S3D][Math.floor(i / 3) % 3] : K.DIM));
 
 /* ------------------------------------------------------------------ state */
 const S = {
@@ -49,6 +52,8 @@ const S = {
 };
 const SPORTS = ["football", "cricket", "nba"];
 const SPORT_NAME = { football: "Football", cricket: "Cricket", nba: "NBA" };
+const SK = { football: K.S1, cricket: K.S2, nba: K.S3 }, SKD = { football: K.S1D, cricket: K.S2D, nba: K.S3D };
+const sk = (q) => SK[q.sport] ?? K.BASE, skd = (q) => SKD[q.sport] ?? K.DIM;
 
 /* ------------------------------------------------------------------ geometry */
 let G = null;
@@ -59,7 +64,7 @@ function geometry() {
   const A = { x: pad, y: top, w: aW, h: bottom - top };
   const B = { x: pad + aW + gap, y: top, w: bW, h: bottom - top };
   const C = { x: cX + 70, y: top + 34, w: W - pad - cX - 70, h: bottom - top - 66 };
-  $("lanes").style.gridTemplateColumns = `${pad + aW + gap / 2}px ${bW + gap}px 1fr`;
+  $("lanes").style.gridTemplateColumns = `${cX - gap / 2}px 1fr`;
   G = { W, H, pad, top, bottom, A, B, C, colX: [A.x, B.x, cX] };
   return G;
 }
@@ -121,9 +126,9 @@ function buildStage() {
   geometry();
   stage.innerHTML = "";
   const heads = [
-    ["01", "The agent <b>decides</b>", "the questions the lead chose to test"],
-    ["02", "Runs on <b>Modal</b>", `one container per agent · <span id="cC">${S.containers}</span> so far`],
-    ["03", "What comes <b>back</b>", "every answer, against the luck bar"],
+    ["01", "The agent <b>decides</b>", "questions to test, by sport"],
+    ["02", "Runs on <b>Modal</b>", `one agent per container · <span id="cC">${S.containers}</span> so far`],
+    ["03", "What comes <b>back</b>", "higher = less likely to be luck"],
   ];
   heads.forEach(([n, t, sub], i) => {
     stage.append(el("div", "col-h", `<span class="n">${n}</span><span class="eyebrow">${t}</span>`, { left: px(G.colX[i]) }));
@@ -131,7 +136,8 @@ function buildStage() {
   });
   const { A } = G, areaH = (A.h - 3 * 22) / 3;
   SPORTS.forEach((s, si) => {
-    stage.append(el("div", "sport-lab", `${SPORT_NAME[s]}<span id="sl-${s}"></span>`, { left: px(A.x), top: px(A.y + si * (areaH + 22)) }));
+    stage.append(el("div", `sport-area sp-${s}`, "", { left: px(A.x - 10), top: px(A.y + si * (areaH + 22) - 6), width: px(A.w + 20), height: px(areaH + 12) }));
+    stage.append(el("div", `sport-lab sp-${s}`, `<i class="sdot"></i>${SPORT_NAME[s]}<span class="n" id="sl-${s}"></span><span class="sl-logos">${LOGOS[s]}</span>`, { left: px(A.x), top: px(A.y + si * (areaH + 22)), width: px(A.w) }));
   });
   // chart axes
   const { C } = G;
@@ -255,7 +261,7 @@ function refreshTags() {
     const v = `${esc(q.res.focus_label || "")} ${fmtVal(q.res.focus, q.res.metric_kind === "rate" ? "pct" : "num")} vs ${fmtVal(q.res.baseline, q.res.metric_kind === "rate" ? "pct" : "num")}`;
     const cls = q.card ? "star" : q.killed ? "bad" : "good";
     const pre = q.card ? "★ card" : q.killed ? "killed" : q.examining ? "on trial" : SPORT_NAME[q.sport];
-    tagFor(q, cls, `<span class="s">${pre}</span><span class="q">${esc(shortQ(q))}</span><span class="v">${v}</span>`);
+    tagFor(q, `${cls} sp-${q.sport}`, `<span class="s">${pre}</span><span class="q">${esc(shortQ(q))}</span><span class="v">${v}</span>`);
   }
 }
 
@@ -280,6 +286,9 @@ function counters() {
   set("cC", fmtN(S.containers)); set("cK", S.cards.length);
   teamTick();
   SPORTS.forEach((s) => { const e = $(`sl-${s}`); if (e) e.textContent = S.bySport[s].length ? `${S.bySport[s].length}` : ""; });
+  const all = [...S.Q.values()];
+  set("bQ", fmtN(S.Q.size)); set("bT", fmtN(S.tested)); set("bP", fmtN(all.filter((q) => q.res && q.res.pass).length));
+  set("bS", fmtN(all.filter((q) => q.survived === true).length)); set("bK", S.cards.length);
 }
 
 
@@ -500,7 +509,7 @@ function startJobs(ids, kind) {
     if (!q) return;
     const r = cellRect(j, S.jobs.length);
     q.cell = j;
-    kindQ(q, K.WAIT);
+    kindQ(q, sk(q));
     moveQ(q, r.x + r.s / 2, r.y + r.s / 2, Math.min(r.s * 0.34, 12), { delay: (j / S.jobs.length) * 0.6, duration: 1.0 });
   });
 }
@@ -523,7 +532,7 @@ function placeResult(q) {
   if (!r.ok) { kindQ(q, K.DIM, K.DIM); const p = poolSlot(q); moveQ(q, p.x, p.y, p.r * 0.7, { duration: 0.9 }, "all"); return; }
   const x = chartX(r.lift || 0), y = chartY(r.p);
   const big = Math.min(11, 5 + Math.log10((r.n_focus || 10) + 1) * 1.2);
-  kindQ(q, q.card ? K.ACCENT : q.killed ? K.BAD : r.pass ? K.GOOD : K.BASE);
+  kindQ(q, q.card ? K.ACCENT : q.killed ? K.BAD : r.pass ? sk(q) : skd(q));
   moveQ(q, x + (R() - 0.5) * 6, y + (R() - 0.5) * 6, q.card ? big * 1.5 : big, { duration: 1.2 });
 }
 
@@ -565,7 +574,7 @@ function apply(e) {
       // fly each new question from the dust into its pool slot
       const items = (e.items || []).map((h) => S.Q.get(h.id)).filter(Boolean);
       for (const q of S.Q.values()) if (!q.res && q.kind !== K.WAIT) { const p = poolSlot(q); moveQ(q, p.x, p.y, p.r, { duration: 0.8, stagger: 0.1 }, "all"); }
-      items.forEach((q, k) => { kindQ(q, e.follow_up ? K.BRIGHT : K.BASE, e.follow_up ? K.BRIGHT : K.BASE); const p = poolSlot(q); moveQ(q, p.x, p.y, p.r, { delay: (k / Math.max(items.length, 1)) * 1.2, duration: 1.4, stagger: 0.5 }, "all"); });
+      items.forEach((q, k) => { kindQ(q, e.follow_up ? K.BRIGHT : sk(q), e.follow_up ? K.BRIGHT : sk(q)); const p = poolSlot(q); moveQ(q, p.x, p.y, p.r, { delay: (k / Math.max(items.length, 1)) * 1.2, duration: 1.4, stagger: 0.5 }, "all"); });
       if (e.follow_up) feed("A", `<span class="tool">dig deeper</span>${items.map((q) => esc(q.question)).slice(0, 2).join(" · ")}`, { keep: 3 });
       counters();
       break;
@@ -586,7 +595,7 @@ function apply(e) {
     case "bar": {
       S.bar = e.threshold_p;
       const passed = new Set(e.passed || []);
-      for (const q of S.Q.values()) if (q.res) { const was = q.res.pass; q.res.pass = passed.has(q.id); if (was !== q.res.pass && !q.killed && !q.card) kindQ(q, q.res.pass ? K.GOOD : q.res.ok ? K.BASE : K.DIM); }
+      for (const q of S.Q.values()) if (q.res) { const was = q.res.pass; q.res.pass = passed.has(q.id); if (was !== q.res.pass && !q.killed && !q.card) kindQ(q, q.res.pass ? sk(q) : q.res.ok ? skd(q) : K.DIM); }
       const it = feed("C", `<span class="t">bar</span>Luck bar is now <span class="acc">${S.bar > 0 ? luck(S.bar) : "unreachable"}</span> after ${fmtN(e.tested)} tests. <span class="ok">${passed.size} clear it.</span>`, { keep: 4 });
       refreshTags(); counters();
       break;
@@ -655,7 +664,7 @@ function nextMoment() {
   if (!c) { momentBusy = false; m.classList.remove("on"); return; }
   momentBusy = true;
   const tok = ++momentTok;
-  m.innerHTML = ""; m.append(renderCard(c));
+  m.innerHTML = ""; const oa = onAir(c); oa.insertAdjacentHTML("afterbegin", `<div class="oa-label"><span class="live-dot"></span>Ready for air</div>`); m.append(oa);
   requestAnimationFrame(() => { if (tok === momentTok) m.classList.add("on"); });  // a late frame must not re-open a closed card
   setTimeout(() => { momentTok++; m.classList.remove("on"); setTimeout(nextMoment, 700); }, 4200 / SPEED);
 }
@@ -672,7 +681,7 @@ function showResults() {
   swarm.setKinds((i) => (i < BG0 && S.order[Math.floor(i / P)] && S.Q.get(S.order[Math.floor(i / P)])?.card ? K.ACCENT : i % 4 === 0 ? K.BASE : K.DIM));
   const r = $("results");
   const tested = S.tested, passed = [...S.Q.values()].filter((q) => q.res && q.res.pass).length;
-  r.innerHTML = `<div class="res-head"><div><div class="eyebrow">The hunt is over</div><h2 class="display">${S.cards.length ? `${S.cards.length} stat${S.cards.length === 1 ? "" : "s"} <em>nobody</em> told you.` : `Nothing survived <em>this</em> time.`}</h2>
+  r.innerHTML = `<div class="res-head"><div><div class="eyebrow">Tonight's pack · verified · ready for air</div><h2 class="display">${S.cards.length ? `${S.cards.length} stat${S.cards.length === 1 ? "" : "s"} <em>nobody</em> has said on air.` : `Nothing survived <em>this</em> time.`}</h2>
     <p>${esc(S.done?.summary || "")}${S.cards.length ? "" : " That's the point: it only reports what's real."}</p>
     ${S.work > 60 ? `<p class="modal-line">On Modal: <b>${Math.round(S.work / 60)} minutes</b> of analyst work, run side by side in a <b>${Math.max(1, Math.round((S.done?.t || S.t) / 60))}-minute</b> hunt, with up to <b>${fmtN(S.peak)} containers</b> at once.</p>` : ""}</div>
     <div class="res-stats counters"><div class="counter"><div class="val mono">${fmtN(S.Q.size)}</div><div class="lab eyebrow">questions</div></div>
@@ -713,17 +722,35 @@ function graveyard() {
   return g;
 }
 
+// html-to-image can't read Google's cross-origin font CSS, so embed the graphic's fonts ourselves
+let fontCSS = null;
+async function embedFonts() {
+  if (fontCSS) return fontCSS;
+  const css = await (await fetch("https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,800&family=Geist:wght@600&family=Geist+Mono:wght@500&display=swap")).text();
+  let out = css.replace(/\/\* (?!latin \*\/)[^*]+ \*\/\s*@font-face\s*{[^}]*}/g, "");  // latin subsets only
+  const urls = [...new Set(out.match(/https:\/\/fonts\.gstatic\.com[^)]+/g) || [])];
+  await Promise.all(urls.map(async (u) => {
+    const b = await (await fetch(u)).blob();
+    const d = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+    out = out.split(u).join(d);
+  }));
+  return (fontCSS = out);
+}
+
 function detail(c) {
   const d = $("detail");
   d.innerHTML = `<div class="detail-in"><div></div><div class="detail-side card-x" style="width:auto">
+    <div class="eyebrow">How it looks on air</div><div class="oa-slot"></div>
+    <div class="detail-actions"><button class="btn sm" id="dlPng">Download for air · 1080p</button><button class="btn ghost sm" id="closeD">Close</button></div>
     <div class="eyebrow">The question</div><div class="cx-head" style="font-size:24px">${esc(c.question)}</div>
     ${challengeBlock(c)}
     <div class="eyebrow">How it was tested</div><p class="cx-text">One analyst agent wrote this SQL and ran it in its own Modal container over ${fmtN(c.focus.n + c.baseline.n)} ${esc(c.unit || "cases")}. Row-level p = ${c.p.toExponential(1)} (${luck(c.p_adj)} after allowing for all ${fmtN(c.tests_in_run)} questions). Rows within a match aren't independent, so the card uses the stricter season test: ${c.seasons_agree} of ${c.seasons_total} seasons point the same way, ${luck(c.p_seasons)} by chance.</p>
     <pre>${esc(c.sql)}</pre>
     ${c.skeptic && c.skeptic.explanation ? `<div class="eyebrow">What the hunt's skeptic already tried</div><p class="cx-text">${esc(c.skeptic.explanation)}</p><p class="cx-text"><span style="color:var(--text)">Control:</span> ${esc(c.skeptic.control || "")}${c.skeptic.effect_ratio ? ` <span style="color:var(--good)">${Math.round(c.skeptic.effect_ratio * 100)}% of the effect remained.</span>` : ""}</p>` : ""}
     ${c.sources && c.sources.length ? `<div class="eyebrow">Fact-check sources</div>${c.sources.map((s) => `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s)}</a>`).join("")}` : ""}
-    <div class="detail-actions"><button class="btn sm" id="dlPng">Download card</button><button class="btn ghost sm" id="closeD">Close</button></div></div></div>`;
+    </div></div>`;
   d.querySelector(".detail-in").firstElementChild.replaceWith(renderCard(c));
+  d.querySelector(".oa-slot").append(onAir(c));
   wireChallenge(c);
   d.classList.add("on");
   d.onclick = (ev) => { if (ev.target === d) d.classList.remove("on"); };
@@ -731,8 +758,9 @@ function detail(c) {
   $("dlPng").onclick = async () => {
     try {
       const { toPng } = await import("https://esm.sh/html-to-image@1");
-      const url = await toPng(d.querySelector(".detail-in > .card-x"), { pixelRatio: 2, backgroundColor: "#09090b" });
-      const a = document.createElement("a"); a.href = url; a.download = `stat-hunter-${c.id}.png`; a.click();
+      const node = d.querySelector(".oa-slot .onair");
+      const url = await toPng(node, { pixelRatio: 1920 / node.offsetWidth, backgroundColor: "#09090b", fontEmbedCSS: await embedFonts() });
+      const a = document.createElement("a"); a.href = url; a.download = `stat-hunter-${c.id}-on-air.png`; a.click();
     } catch (err) { console.error(err); }
   };
 }
@@ -813,7 +841,11 @@ function showErr(m) { const e = el("div", "err", esc(m)); document.body.append(e
 /* ------------------------------------------------------------------ hero wiring */
 $("form").addEventListener("submit", (ev) => { ev.preventDefault(); const p = $("q").value.trim() || "Anything. Surprise me."; if (qs.has("demo") && qs.has("hero")) startDemo(); else startLive(p); });
 $("demoBtn").addEventListener("click", () => { history.replaceState(null, "", "?demo"); startDemo(); });
-document.querySelectorAll("#suggest button").forEach((b) => b.addEventListener("click", () => { $("q").value = b.textContent; $("q").focus(); }));
+document.querySelectorAll(".sport-tile").forEach((b) => b.addEventListener("click", () => {
+  const on = !b.classList.contains("on");
+  document.querySelectorAll(".sport-tile").forEach((x) => x.classList.toggle("on", on && x === b));
+  $("q").value = on ? b.dataset.prompt : "Anything. Surprise me."; $("q").focus();
+}));
 document.querySelectorAll(".btn").forEach((b) => b.addEventListener("pointermove", (ev) => {
   const r = b.getBoundingClientRect(); b.style.setProperty("--mx", `${ev.clientX - r.left}px`); b.style.setProperty("--my", `${ev.clientY - r.top}px`);
 }));
@@ -827,4 +859,4 @@ if (qs.has("run")) { enterHunt("…"); watch(qs.get("run")); }
 else if (qs.has("demo") && !qs.has("hero")) startDemo();
 
 (function loop() { requestAnimationFrame(loop); drawFx(); placeTags(); })();
-window.__S = S; window.__swarm = swarm; window.__AG = AG;
+window.__S = S; window.__swarm = swarm; window.__AG = AG; window.__embedFonts = embedFonts;

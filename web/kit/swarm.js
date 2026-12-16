@@ -16,8 +16,8 @@
  * No dependencies. Generic: works for any idea in IDEAS.md.
  */
 
-export const K = { HIDDEN: 0, DIM: 1, BASE: 2, WAIT: 3, GOOD: 4, BAD: 5, ACCENT: 6, BRIGHT: 7 };
-const KINDS = 8;
+export const K = { HIDDEN: 0, DIM: 1, BASE: 2, WAIT: 3, GOOD: 4, BAD: 5, ACCENT: 6, BRIGHT: 7, S1: 8, S2: 9, S3: 10, S1D: 11, S2D: 12, S3D: 13 };
+const KINDS = 14;
 
 const VERT = `#version 300 es
 precision highp float;
@@ -74,6 +74,8 @@ const DEFAULT_PALETTE = {
   [K.BAD]: ["#ff6161", 0.95, 1.15],
   [K.ACCENT]: ["#ff5a36", 1, 2.2],
   [K.BRIGHT]: ["#ffffff", 0.95, 1.3],
+  [K.S1]: ["#ffffff", 1, 1], [K.S2]: ["#ffffff", 1, 1], [K.S3]: ["#ffffff", 1, 1],
+  [K.S1D]: ["#ffffff", 0.5, 1], [K.S2D]: ["#ffffff", 0.5, 1], [K.S3D]: ["#ffffff", 0.5, 1],
 };
 
 export class Swarm {
