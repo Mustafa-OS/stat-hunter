@@ -296,10 +296,16 @@ function buildTeam() {
   $("team").innerHTML = AGENTS.map((a, i) => `${i ? '<span class="arrow">→</span>' : ""}<div class="agent" id="ag-${a.key}" tabindex="0">
       <div class="ag-top"><span class="dot"></span><span class="ag-name">${a.name}</span><span class="ag-n" id="agn-${a.key}"></span></div>
       <div class="ag-st" id="ags-${a.key}">waiting</div>
-      <div class="ag-pop"><b>${a.name}</b><p>${a.what}</p><p class="m">${a.how}</p></div></div>`).join("")
-    + `<span class="arrow">→</span><div class="agent cards" id="ag-cards"><div class="ag-top"><span class="ag-name">Cards</span><span class="ag-n hot" id="cK">0</span></div><div class="ag-st" id="ags-cards">none yet</div></div>`;
+      <div class="ag-pop"><b>${a.name}</b><p>${a.what}</p><p class="m">${a.how}</p><p class="m" style="color:var(--accent)">Click to see everything it did.</p></div></div>`).join("")
+    + `<span class="arrow">→</span><div class="agent cards" id="ag-cards" tabindex="0"><div class="ag-top"><span class="ag-name">Cards</span><span class="ag-n hot" id="cK">0</span></div><div class="ag-st" id="ags-cards">none yet</div></div>`;
 }
 function agent(key, patch) { Object.assign(AG[key], patch); }
+document.addEventListener("click", (ev) => {
+  const box = ev.target.closest && ev.target.closest(".agent");
+  if (!box) return;
+  if (box.id === "ag-cards") { if (S.cards.length) detail(S.cards[S.cards.length - 1]); return; }
+  agentLog(box.id.replace("ag-", ""));
+});
 function teamTick() {
   const workers = ["scout", "analyst", "skeptic", "checker"];
   AG.lead.thinking = S.started && !S.done && !workers.some((k) => AG[k].running > 0);
@@ -374,6 +380,48 @@ function inspect(q) {
     ${r && r.sql ? `<div class="eyebrow">The analyst's SQL</div><pre>${esc(r.sql)}</pre>` : ""}
     ${r && r.attempts && r.attempts.length ? `<div class="eyebrow">Queries that failed first</div>${r.attempts.map((a) => `<p class="cx-text m">✗ ${esc(a.error)}</p>`).join("")}` : ""}
     <div class="detail-actions"><button class="btn ghost sm" id="closeD">Close</button></div></div></div>`;
+  d.classList.add("on");
+  d.onclick = (ev) => { if (ev.target === d) d.classList.remove("on"); };
+  $("closeD").onclick = () => d.classList.remove("on");
+}
+
+/* ------------------------------------------------------------------ one agent's log (click a box in the team bar) */
+function agentLog(key) {
+  const a = AGENTS.find((x) => x.key === key); if (!a) return;
+  const all = S.order.map((id) => S.Q.get(id));
+  const row = (q, right, cls = "") => `<button class="log-row ${cls}" data-id="${esc(q.id)}"><span class="s">${SPORT_NAME[q.sport]}</span><span class="q">${esc(q.question)}</span><span class="r">${right}</span></button>`;
+  const kind = (q) => (q.res && q.res.metric_kind === "rate" ? "pct" : "num");
+  let body = "", count = "";
+  if (key === "lead") {
+    count = `${S.trace.length} decisions`;
+    body = S.trace.map((t) => `<div class="log-step"><span class="n mono">${String(t.step).padStart(2, "0")}</span><div><span class="tool">${TOOL_WORD[t.tool] || t.tool}</span><p>${esc(t.why || "")}</p>${t.modal ? `<span class="m">→ Modal: ${esc(t.modal.what)} (${fmtN(t.modal.containers)} containers)</span>` : ""}${t.back.length ? `<span class="m">← ${t.back.map(esc).join(" · ")}</span>` : ""}</div></div>`).join("");
+  } else if (key === "scout") {
+    const first = all.filter((q) => !q.follow), follow = all.filter((q) => q.follow);
+    count = `${first.length} questions proposed${follow.length ? ` · ${follow.length} follow-ups by the lead` : ""}`;
+    body = first.map((q) => row(q, esc(q.hook || ""))).join("") + (follow.length ? `<div class="log-sub">Follow-ups the lead wrote itself</div>` + follow.map((q) => row(q, esc(q.hook || ""))).join("") : "");
+  } else if (key === "analyst") {
+    const t = all.filter((q) => q.res);
+    const fixed = t.filter((q) => q.res.tries > 1).length, failed = t.filter((q) => !q.res.ok).length;
+    count = `${t.length} questions answered · ${fixed} fixed their own SQL · ${failed} gave up honestly`;
+    body = t.map((q) => row(q, q.res.ok ? `${esc(q.res.focus_label || "")} <b>${fmtVal(q.res.focus, kind(q))}</b> vs ${fmtVal(q.res.baseline, kind(q))} · ${luck(q.res.p)}<i>${q.res.tries || 1} ${q.res.tries > 1 ? "tries" : "try"} · ${q.res.secs ?? "?"} s</i>` : `<span class="m">${esc(q.res.error || "no clean answer")}</span><i>${q.res.tries || 1} tries</i>`, q.card ? "star" : q.killed ? "bad" : q.res.pass ? "good" : "")).join("");
+  } else if (key === "skeptic") {
+    const t = all.filter((q) => q.verdict);
+    count = `${t.filter((q) => q.verdict.survived).length} held up · ${t.filter((q) => q.verdict.survived === false).length} explained away`;
+    body = t.map((q) => row(q, `${q.verdict.survived ? `<b class="ok">held up</b>` : q.verdict.survived === false ? `<b class="no">explained away</b>` : "<b>couldn't test</b>"} ${esc(q.verdict.explanation || q.verdict.note || "")}`, q.verdict.survived ? "good" : "bad")).join("");
+  } else if (key === "checker") {
+    const t = all.filter((q) => q.novelty);
+    count = `${t.filter((q) => q.novelty === "new").length} new · ${t.filter((q) => q.novelty === "known").length} already known`;
+    body = t.map((q) => row(q, `${q.novelty === "known" ? "<b>already known</b>" : q.novelty === "new" ? `<b class="ok">new</b>` : "<b>unclear</b>"} ${esc(q.noveltyNote || "")}`)).join("");
+  }
+  const d = $("detail");
+  d.innerHTML = `<div class="detail-in one wide"><div class="detail-side card-x">
+    <div class="eyebrow">Agent log · ${AG[key].launched ? `${fmtN(AG[key].launched)} Modal containers` : key === "lead" ? "one long Modal job" : "not used yet"}</div>
+    <div class="cx-head" style="font-size:30px">${a.name}</div>
+    <p class="cx-text">${a.what}</p><p class="cx-text m mono">${a.how}</p>
+    <div class="eyebrow">${count || "Nothing yet"}</div>
+    <div class="log">${body || `<p class="cx-text">Nothing yet. This agent hasn't run.</p>`}</div>
+    <div class="detail-actions"><button class="btn ghost sm" id="closeD">Close</button></div></div></div>`;
+  d.querySelectorAll(".log-row").forEach((b) => b.onclick = () => inspect(S.Q.get(b.dataset.id)));
   d.classList.add("on");
   d.onclick = (ev) => { if (ev.target === d) d.classList.remove("on"); };
   $("closeD").onclick = () => d.classList.remove("on");
