@@ -413,7 +413,7 @@ function apply(e) {
       S.done = e;
       $("liveDot").style.visibility = "hidden";
       feed("A", "", { big: true, keep: 3 }).innerHTML = `<span class="tool">done</span>${esc(e.summary || "")}`;
-      setTimeout(() => showResults(), 2600 / SPEED);
+      setTimeout(function wait() { if (momentBusy) return setTimeout(wait, 200); showResults(); }, 2600 / SPEED);  // let the last card moment finish first
       break;
     case "error":
       feed("C", `<span class="no">error</span> ${esc(e.message)}`, { keep: 4 });

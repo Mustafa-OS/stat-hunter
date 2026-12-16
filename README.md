@@ -10,6 +10,27 @@ Built for the Pre-Christmas Hack (General track: *best AI agent built using Moda
 - [`?demo`](https://mustafa-o-suleman--stat-hunter-web.us-east.modal.run/?demo) replays a real run (recorded 16 Dec 2026, 4 minutes, 125 Modal containers), with the long waits shortened.
 - Typing a theme and pressing **Start the hunt** runs a live hunt on Modal (about 4 minutes). Live hunts cost real API credit, so the public page runs one at a time and caps them per hour; if one is already running you join it.
 
+## What it found today
+
+Two real hunts on 16 Dec 2026. Every number below came from SQL over the data, and every card cleared the luck bar, the season test and the skeptic.
+
+**"Anything. Surprise me."**: 106 questions tested in 125 Modal containers, 3 published.
+
+| | Finding | Numbers | Same direction |
+|---|---|---|---|
+| Cricket | A T20 batter is **31% more likely to get out on the ball after hitting a six** than on the ball after a four. | 6.4% vs 4.9% of balls (52k vs 147k balls). Comparing the same batter in the same over, the gap got bigger. | 21 of 23 seasons |
+| Cricket | **Stumpings make up 70% more of the dismissals in women's T20Is** than in men's. | 5.1% vs 3.0% of dismissals (27k vs 47k). Restricting to full-member nations made the gap bigger. | 16 of 18 seasons |
+| NBA | **Teams that make their first shot of the game win more often.** | 52.4% vs 48.0% (33k team-games). 87% of the gap remains between evenly matched teams. It's a marker, not a cause. | 13 of 14 seasons |
+
+**"Football: referees, kick-off times and the bookies. What do fans get wrong?"**: 40 questions tested, 2 published.
+
+| | Finding | Numbers | Same direction |
+|---|---|---|---|
+| Football | **When the bookies can't separate two teams, a red card is 34% more likely.** | 20.6% vs 15.4% of matches (3.6k vs 9.2k). | 24 of 25 seasons |
+| Football | **Bookies slightly underrate Europe's giant clubs** rather than overrate them. The fact-checker found this in academic work, and the card says so. | Giants win 2.1 points more often than their odds imply (12k matches). | 21 of 25 seasons |
+
+Kick-off times turned out to be the myth: lunchtime, Monday-night and evening slots made no reliable difference. Both runs' full traces are in `web/runs/`, and the page can replay either one.
+
 ## What the agent decides, what runs on Modal, what comes back
 
 | | |
