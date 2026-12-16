@@ -77,7 +77,7 @@ DOCS = {
             "pts": "points scored", "opp_pts": "points conceded", "fgm": "field goals made", "fga": "field goals attempted", "fg3m": "threes made",
             "fg3a": "threes attempted", "ftm": "free throws made", "fta": "free throws attempted", "oreb": "offensive rebounds", "dreb": "defensive rebounds",
             "reb": "rebounds", "ast": "assists", "tov": "turnovers", "stl": "steals", "blk": "blocks", "pf": "fouls committed", "pfd": "fouls drawn",
-            "rest_days": "days since the team's previous game (null for the first game of a season)",
+            "rest_days": "days since the team's previous game: 1 = second night of a back-to-back, 2 = one day off (null for a season opener)",
         }),
         "shots": ("One row per regular-season shot attempt, 2003-04 to 2024-25.", {
             "season": "like 2023-24", "season_year": "first year of the season", "game_date": "date", "game_id": "game key",

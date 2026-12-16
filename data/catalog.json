@@ -330,7 +330,7 @@
       "name": "season",
       "type": "VARCHAR",
       "desc": "like 2023/24",
-      "sample": "2005/06, 2007/08, 2010/11, 2012/13"
+      "sample": "2008/09, 2009/10, 2020/21, 2015/16"
      },
      {
       "name": "season_year",
@@ -354,13 +354,13 @@
       "name": "home_team",
       "type": "VARCHAR",
       "desc": "home team",
-      "sample": "Everton, Real Madrid, Man United, Tottenham"
+      "sample": "Everton, Real Madrid, Tottenham, Man United"
      },
      {
       "name": "away_team",
       "type": "VARCHAR",
       "desc": "away team",
-      "sample": "Liverpool, Arsenal, Tottenham, Chelsea"
+      "sample": "Liverpool, Arsenal, Man United, Chelsea"
      },
      {
       "name": "home_goals",
@@ -1039,7 +1039,7 @@
      {
       "name": "rest_days",
       "type": "BIGINT",
-      "desc": "days since the team's previous game (null for the first game of a season)",
+      "desc": "days since the team's previous game: 1 = second night of a back-to-back, 2 = one day off (null for a season opener)",
       "sample": "0 .. 146"
      }
     ]

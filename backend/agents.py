@@ -179,18 +179,28 @@ CHECK_SCHEMA = {
 }
 
 
+CHECK_SYSTEM = """You check whether a sports stat is already well known, for Stat Hunter.
+ALWAYS search the web before answering: run two or three web searches with different phrasings (the effect itself, and the situation plus the sport).
+'Known' means this specific effect (same situation, same direction) is reported in articles, stats sites or research, not just that the topic exists.
+If your searches find nothing specific, it is new. Only list URLs your searches actually returned."""
+
+
 def fact_check(r: dict) -> dict:
     f = r["finding"]
-    claim = (f"In {r['sport']}: {r['question']} Our data says {r['metric']} is {f['focus']:.4g} for {r['focus_label']} "
-             f"vs {f['baseline']:.4g} for {r['baseline_label']}.")
+    claim = (f"In {r['sport']}: {r['question']} Our data: {r['metric']} is {f['focus']:.4g} for {r['focus_label']} "
+             f"vs {f['baseline']:.4g} for {r['baseline_label']} (n={f['n_focus']:,} vs {f['n_baseline']:,}).")
+    tools = [{"type": "web_search_20260318", "name": "web_search", "max_uses": 4}]
+    prompt = f"Search the web, then tell me whether this is already known.\n\n{claim}"
     try:
-        out, _ = ask_json(
-            "You check whether a sports stat is already well known. Search the web (two or three searches at most). "
-            "'Known' means this specific effect is reported in articles or research, not just that the topic exists. Be honest: if you find nothing, it's new.",
-            claim, CHECK_SCHEMA, effort="low", tools=[{"type": "web_search_20260318", "name": "web_search", "max_uses": 3}])
-        return {"id": r["id"], **out}
+        for attempt in range(2):
+            out, msgs = ask_json(CHECK_SYSTEM, prompt, CHECK_SCHEMA, effort="medium", tools=tools)
+            searches = sum(1 for m in msgs if m["role"] == "assistant" for b in m["content"]
+                           if getattr(b, "type", "") == "server_tool_use")
+            if searches or attempt == 1:
+                return {"id": r["id"], **out, "searches": searches}
+            prompt = f"You must use the web_search tool at least twice before answering.\n\n{claim}"
     except Exception as e:  # noqa: BLE001
-        return {"id": r["id"], "known": None, "note": f"check failed: {e}", "sources": []}
+        return {"id": r["id"], "known": None, "note": f"check failed: {e}", "sources": [], "searches": 0}
 
 
 if __name__ == "__main__":  # local smoke test: STAT_HUNTER_DATA=data/db python backend/agents.py

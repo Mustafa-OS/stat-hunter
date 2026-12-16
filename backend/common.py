@@ -16,11 +16,21 @@ FALLBACK = {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"
 _client = None
 
 
+def api_key() -> str:
+    """The key from the Modal secret, minus any terminal escape codes or stray characters picked up while pasting."""
+    import re
+    k = os.environ.get("ANTHROPIC_API_KEY", "")
+    k = re.sub(r"\x1b\[[0-9;?]*[ -/]*[@-~]", "", k)  # ANSI escape sequences, e.g. an arrow key
+    k = "".join(ch for ch in k if 32 < ord(ch) < 127).strip("'\"")
+    i = k.find("sk-ant-")
+    return k[i:] if i > 0 else k
+
+
 def client():
     global _client
     if _client is None:
         import anthropic
-        _client = anthropic.Anthropic(max_retries=4)
+        _client = anthropic.Anthropic(api_key=api_key(), max_retries=4)
     return _client
 
 

@@ -158,3 +158,89 @@ def main(prompt: str = "Anything. Surprise me.", effort: str = "medium"):
     path = os.path.join(ROOT, "web", "runs", f"{run_id}.json")
     json.dump({"id": run_id, "prompt": prompt, "events": events}, open(path, "w"), default=str)
     print("saved", path, len(events), "events")
+
+
+@app.local_entrypoint()
+def smoke(sport: str = "nba", n: int = 3):
+    """Cheap end-to-end check: one scout, n analysts, one skeptic, one fact-check."""
+    t = time.time()
+    qs = scout_fn.remote({"sport": sport, "brief": "Surprising effects of timing, pressure and fatigue.", "n": n})
+    print(f"scout ({time.time() - t:.0f}s):", json.dumps(qs, indent=1)[:1500])
+    if isinstance(qs, dict):
+        return
+    res = list(analyst_fn.map([{"id": f"s{i}", **q} for i, q in enumerate(qs)], order_outputs=False))
+    for r in res:
+        f = r.get("finding") or {}
+        print(f"\n[{r['id']}] ok={r.get('ok')} tries={r.get('tries')} secs={r.get('secs')} err={r.get('error', '')[:200]}")
+        print("  Q:", r["question"])
+        print("  SQL:", (r.get("sql") or "")[:600])
+        if f:
+            print(f"  {r.get('metric')}: {r.get('focus_label')} {f['focus']:.4g} (n={f['n_focus']}) vs {r.get('baseline_label')} {f['baseline']:.4g} (n={f['n_baseline']}) p={f['p']:.2g} seasons {f['seasons_agree']}/{f['seasons_total']}")
+    ok = [r for r in res if r.get("ok")]
+    if ok:
+        v = skeptic_fn.remote(ok[0])
+        print("\nSKEPTIC:", json.dumps({k: v.get(k) for k in ("explanation", "control", "survived", "effect_ratio", "note")}, default=str))
+        print("  control SQL:", (v.get("sql") or "")[:500])
+        c = checker_fn.remote(ok[0])
+        print("\nCHECK:", json.dumps(c)[:600])
+    print(f"\ntotal {time.time() - t:.0f}s")
+
+
+@app.function(image=image, secrets=secrets, timeout=300)
+def probe_fn() -> dict:
+    """Which request options does the API accept? (debug)"""
+    import anthropic
+    c = anthropic.Anthropic()
+    schema = {"type": "object", "additionalProperties": False, "required": ["a"], "properties": {"a": {"type": "string"}}}
+    base = dict(model="claude-opus-5-5", max_tokens=2000, messages=[{"role": "user", "content": "Say hi in field a."}])
+    tries = {
+        "plain": dict(),
+        "effort": dict(output_config={"effort": "low"}),
+        "format": dict(output_config={"effort": "low", "format": {"type": "json_schema", "schema": schema}}),
+        "system_cache": dict(system=[{"type": "text", "text": "You are terse.", "cache_control": {"type": "ephemeral"}}]),
+        "fallback_default": dict(betas=["server-side-fallback-2026-07-01"], fallbacks="default"),
+    }
+    out = {}
+    for name, kw in tries.items():
+        try:
+            fn = c.beta.messages.create if "betas" in kw else c.messages.create
+            r = fn(**base, **kw)
+            out[name] = f"ok {r.stop_reason} " + "".join(getattr(b, "text", "") for b in r.content)[:60]
+        except anthropic.APIStatusError as e:
+            out[name] = f"{e.status_code} {e.response.text[:400]}"
+        except Exception as e:  # noqa: BLE001
+            out[name] = f"EXC {type(e).__name__}: {str(e)[:300]}"
+    return out
+
+
+@app.local_entrypoint()
+def probe():
+    print(json.dumps(probe_fn.remote(), indent=1))
+
+
+@app.function(image=image, secrets=secrets, timeout=120)
+def keycheck_fn() -> dict:
+    """Shape of the key, never the key itself (debug)."""
+    import anthropic
+    k = os.environ.get("ANTHROPIC_API_KEY", "")
+    out = {"len": len(k), "prefix": k[:7], "kind": k[7:12] if k.startswith("sk-ant-") else "?",
+           "has_space": any(ch.isspace() for ch in k), "has_quote": any(ch in "'\"" for ch in k),
+           "edge_space": k != k.strip(), "non_ascii": any(ord(ch) > 126 for ch in k)}
+    from common import api_key
+    c = anthropic.Anthropic(api_key=api_key())
+    out["clean_prefix"] = api_key()[:7]
+    try:
+        out["models"] = [m.id for m in c.models.list(limit=20).data]
+    except anthropic.APIStatusError as e:
+        out["models"] = f"{e.status_code} {e.response.text[:300]}"
+    try:
+        r = c.messages.create(model="claude-opus-5-5", max_tokens=50, messages=[{"role": "user", "content": "hi"}])
+        out["stripped_call"] = f"ok {r.stop_reason}"
+    except anthropic.APIStatusError as e:
+        out["stripped_call"] = f"{e.status_code} {e.response.text[:300]} {dict(e.response.headers).get('x-should-retry', '')}"
+    return out
+
+
+@app.local_entrypoint()
+def keycheck():
+    print(json.dumps(keycheck_fn.remote(), indent=1))
