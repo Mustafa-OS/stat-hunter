@@ -8,7 +8,7 @@ Built for the Pre-Christmas Hack (General track: *best AI agent built using Moda
 
 **Try it:** https://mustafa-o-suleman--stat-hunter-web.us-east.modal.run
 - [`?demo`](https://mustafa-o-suleman--stat-hunter-web.us-east.modal.run/?demo) replays a real run (recorded 16 Dec 2026, 4 minutes, 125 Modal containers), with the long waits shortened.
-- Typing a theme and pressing **Start the hunt** runs a live hunt on Modal (about 4 minutes). Live hunts cost real API credit, so the public page runs one at a time and caps them per hour; if one is already running you join it.
+- Typing a theme and pressing **Start the hunt** runs a live hunt on Modal (about 4 minutes). Live hunts cost real API credit, so the public page runs one at a time, at most 4 an hour and 12 a day; if one is already running you join it, and if the cap is reached it plays the recording instead.
 
 ## What it found today
 

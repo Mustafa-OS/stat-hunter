@@ -33,7 +33,8 @@ app = modal.App(APP_NAME)
 data = modal.Volume.from_name(DATA_VOLUME)
 secrets = [modal.Secret.from_name("anthropic")]
 runs = modal.Dict.from_name(RUNS_DICT, create_if_missing=True)
-HUNTS_PER_HOUR = int(os.environ.get("STAT_HUNTER_HUNTS_PER_HOUR", "6"))
+HUNTS_PER_HOUR = int(os.environ.get("STAT_HUNTER_HUNTS_PER_HOUR", "4"))
+HUNTS_PER_DAY = int(os.environ.get("STAT_HUNTER_HUNTS_PER_DAY", "12"))
 worker = dict(image=image, secrets=secrets, volumes={"/data": data.read_only()}, timeout=300, retries=1)
 
 
@@ -117,11 +118,12 @@ def web():
         active = runs.get("live/active")
         if active and now - active["t"] < 900:
             return {"id": active["id"], "joined": True, "prompt": active["prompt"]}
-        hour = time.strftime("%Y%m%d%H")
-        used = runs.get(f"live/{hour}", 0)
-        if used >= HUNTS_PER_HOUR:
+        hour, day = time.strftime("%Y%m%d%H"), time.strftime("%Y%m%d")
+        used, used_day = runs.get(f"live/{hour}", 0), runs.get(f"live/day/{day}", 0)
+        if used >= HUNTS_PER_HOUR or used_day >= HUNTS_PER_DAY:
             raise HTTPException(429, "Live hunts are capped while judging runs")
         runs[f"live/{hour}"] = used + 1
+        runs[f"live/day/{day}"] = used_day + 1
         run_id = time.strftime("%H%M%S-") + uuid.uuid4().hex[:4]
         prompt = str(body.get("prompt") or "").strip()[:300] or "Anything. Surprise me."
         runs["live/active"] = {"id": run_id, "t": now, "prompt": prompt}
