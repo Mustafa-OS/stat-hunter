@@ -36,7 +36,7 @@ The league logos on the page are trademarks of their owners and only show which 
 
 ## What it found today
 
-Four real hunts on 16 Dec 2026. Every number below came from SQL over the data, and every card cleared the luck bar, the season test and the skeptic.
+Five real hunts on 16 Dec 2026. Every number below came from SQL over the data, and every card cleared the luck bar, the season test and the skeptic.
 
 **"Anything. Surprise me."**: 106 questions tested in 125 Modal containers, 3 published.
 
@@ -101,6 +101,15 @@ Analysts must return a fixed shape (`grp, season_year, n, successes` or `n, tota
 | Football | A 1-0 half-time home lead while being outshot is fragile (already known). | Won 63.9% vs 77.2% for leaders who were outshooting (4,227 games). | 24 of 25 seasons |
 
 ![The football hunt's pack: three football cards](docs/img/football.jpg)
+
+**"Cricket, the niche stuff: the exact ball, rare dismissals, free hits, the toss"**: a one-sport hunt. The lead split cricket into 5 niche angles (the exact ball, rare dismissals, free hits and no-balls, the toss, over-by-over patterns), one scout container each. 43 questions tested in 61 Modal containers, 4 published, all new. Replay: [`?demo=140919-6d44`](https://mustafa-o-suleman--stat-hunter-web.us-east.modal.run/?demo=140919-6d44).
+
+| | Finding | Numbers | Same direction |
+|---|---|---|---|
+| Cricket | **An IPL bowler's first ball of the match rarely takes a wicket.** | 3.0% vs 5.0% for the first ball of his later overs, same over numbers (9.7k vs 33k balls). 73% survives a middle-overs-only control. | 18 of 18 seasons |
+| Cricket | **Boundaries halve on the first ball after the powerplay.** | 17.5% of last powerplay balls go for four or six, 8.9% of the first balls of over 7 (9.6k each, men's T20Is and IPL). | 21 of 22 seasons |
+| Cricket | **Run outs quadruple on the final ball of an ODI innings.** | 7.4% vs 1.8% for balls 1-5 of the 50th over (2.2k vs 11k balls). | 24 of 25 seasons |
+| Cricket | **Stumpings are 70% more common in women's T20Is.** | 5.1% vs 3.0% of wickets. | 16 of 18 seasons |
 
 ## Architecture
 

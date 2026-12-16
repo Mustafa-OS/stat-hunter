@@ -54,6 +54,14 @@ const SPORTS = ["football", "cricket", "nba"];
 const SPORT_NAME = { football: "Football", cricket: "Cricket", nba: "NBA" };
 const SK = { football: K.S1, cricket: K.S2, nba: K.S3 }, SKD = { football: K.S1D, cricket: K.S2D, nba: K.S3D };
 const sk = (q) => SK[q.sport] ?? K.BASE, skd = (q) => SKD[q.sport] ?? K.DIM;
+// a hunt about one sport gives that sport the whole first column
+function focusOf(prompt) {
+  const t = String(prompt || "").toLowerCase();
+  const hits = [["football", /football|soccer|premier league|la ?liga|bundesliga|serie a|ligue 1/], ["cricket", /cricket|\bipl\b|t20|\bodis?\b/], ["nba", /\bnba\b|basketball/]]
+    .filter(([, re]) => re.test(t)).map(([s]) => s);
+  return hits.length === 1 ? hits[0] : null;
+}
+const shownSports = () => (S.focus ? [S.focus] : SPORTS);
 
 /* ------------------------------------------------------------------ geometry */
 let G = null;
@@ -71,9 +79,9 @@ function geometry() {
 
 function poolSlot(q) {
   const { A } = G, list = S.bySport[q.sport], k = list.indexOf(q.id);
-  const areaH = (A.h - 3 * 22) / 3, si = SPORTS.indexOf(q.sport);
+  const sh = shownSports(), areaH = (A.h - sh.length * 22) / sh.length, si = Math.max(0, sh.indexOf(q.sport));
   const y0 = A.y + si * (areaH + 22) + 22;
-  const cell = Math.max(14, Math.min(26, Math.sqrt((A.w * areaH) / Math.max(list.length, 40))));
+  const cell = Math.max(14, Math.min(sh.length === 1 ? 34 : 26, Math.sqrt((A.w * (areaH - 22)) / Math.max(list.length, 40))));
   const cols = Math.max(1, Math.floor(A.w / cell));
   return { x: A.x + (k % cols + 0.5) * cell, y: y0 + (Math.floor(k / cols) + 0.5) * cell, r: cell * 0.36 };
 }
@@ -134,8 +142,8 @@ function buildStage() {
     stage.append(el("div", "col-h", `<span class="n">${n}</span><span class="eyebrow">${t}</span>`, { left: px(G.colX[i]) }));
     stage.append(el("div", "col-sub", sub, { left: px(G.colX[i]), top: px(G.top - 26) }));
   });
-  const { A } = G, areaH = (A.h - 3 * 22) / 3;
-  SPORTS.forEach((s, si) => {
+  const { A } = G, sh = shownSports(), areaH = (A.h - sh.length * 22) / sh.length;
+  sh.forEach((s, si) => {
     stage.append(el("div", `sport-area sp-${s}`, "", { left: px(A.x - 10), top: px(A.y + si * (areaH + 22) - 6), width: px(A.w + 20), height: px(areaH + 12) }));
     stage.append(el("div", `sport-lab sp-${s}`, `<i class="sdot"></i>${SPORT_NAME[s]}<span class="n" id="sl-${s}"></span><span class="sl-logos">${LOGOS[s]}</span>`, { left: px(A.x), top: px(A.y + si * (areaH + 22)), width: px(A.w) }));
   });
@@ -542,7 +550,11 @@ function apply(e) {
   S.t = e.t; clock(e.t);
   switch (e.kind) {
     case "phase":
-      if (e.prompt) $("runPrompt").textContent = `“${e.prompt}”`;
+      if (e.prompt) {
+        $("runPrompt").textContent = `“${e.prompt}”`;
+        const f = focusOf(e.prompt);
+        if (!S.Q.size && f !== S.focus) { S.focus = f; relayout(); }
+      }
       break;
     case "decide": {
       S.steps++;
@@ -575,6 +587,7 @@ function apply(e) {
     case "hypotheses": {
       if (e.follow_up) { agent("lead", { status: `added ${(e.items || []).length} follow-ups` }); if (S.trace.length) S.trace[S.trace.length - 1].back.push(`${(e.items || []).length} sharper questions added`); }
       else agent("scout", { running: 0, status: `${S.Q.size + (e.items || []).length} questions` });
+      if (S.focus && (e.items || []).some((h) => h.sport !== S.focus)) { S.focus = null; relayout(0.8); }
       (e.items || []).forEach((h) => addQuestion(h, e.follow_up));
       // scout containers are done: clear them
       S.jobs.forEach((id) => jobBack(id, true));
@@ -781,6 +794,7 @@ function enterHunt(prompt) {
   $("stage").classList.remove("gone");
   $("lanes").classList.remove("gone");
   $("runPrompt").textContent = `“${prompt}”`;
+  S.focus = focusOf(prompt);
   buildTeam(); teamTick();
   buildStage();
   swarm.to(dust(), { duration: 2.0, stagger: 0.9, drift: 1.4 });
@@ -864,7 +878,8 @@ document.querySelectorAll(".btn").forEach((b) => b.addEventListener("pointermove
 // the hero sentence lights up word by word
 (() => { const s = $("heroSub"); const words = s.textContent.trim().split(/\s+/); s.innerHTML = words.map((w) => `<span class="w">${esc(w)}</span>`).join(" ");
   [...s.children].forEach((w, i) => setTimeout(() => w.classList.add("on"), 600 + i * 70)); })();
-addEventListener("resize", () => { if (!S.started) { swarm.place(heroShape()); return; } buildStage(); for (const q of S.Q.values()) { if (q.res) { const p = poolSlot(q); moveQ(q, p.x, p.y, p.r, { duration: 0.01, stagger: 0 }, "all"); placeResult(q); } else { const p = poolSlot(q); moveQ(q, p.x, p.y, p.r, { duration: 0.01, stagger: 0 }, "all"); } } });
+function relayout(dur = 0.01) { buildStage(); counters(); for (const q of S.Q.values()) { const p = poolSlot(q); moveQ(q, p.x, p.y, p.r, { duration: dur, stagger: 0 }, "all"); if (q.res) placeResult(q); } }
+addEventListener("resize", () => { if (!S.started) { swarm.place(heroShape()); return; } relayout(); });
 addEventListener("keydown", (ev) => { if (ev.key === "Escape") $("detail").classList.remove("on"); });
 
 if (qs.has("run")) { enterHunt("…"); watch(qs.get("run")); }
