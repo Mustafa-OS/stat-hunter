@@ -3,6 +3,7 @@
 //   THE AGENT DECIDES (question pool) -> RUNS ON MODAL (containers) -> WHAT COMES BACK (luck chart)
 import { Swarm, K, rng } from "./kit/swarm.js";
 import { renderCard, onAir, esc, fmtVal, fmtN, luck, SPORT_COL, LOGOS } from "./card.js";
+import { nextNiche } from "./niche.js";
 
 const qs = new URLSearchParams(location.search);
 const FILM = qs.has("film");
@@ -62,6 +63,14 @@ function focusOf(prompt) {
   return hits.length === 1 ? hits[0] : null;
 }
 const shownSports = () => (S.focus ? [S.focus] : SPORTS);
+// the page takes on the colours (and venue photo) of the sport being hunted
+function setTheme(sport) {
+  const root = document.documentElement;
+  if (sport) root.dataset.sport = sport; else delete root.dataset.sport;
+  if (!S.started) swarm.setKinds((i) => (sport
+    ? (i % 3 === 0 ? SK[sport] : i % 3 === 1 ? SKD[sport] : K.DIM)
+    : (i % 3 === 0 ? [K.S1D, K.S2D, K.S3D][Math.floor(i / 3) % 3] : K.DIM)));
+}
 
 /* ------------------------------------------------------------------ geometry */
 let G = null;
@@ -553,7 +562,7 @@ function apply(e) {
       if (e.prompt) {
         $("runPrompt").textContent = `“${e.prompt}”`;
         const f = focusOf(e.prompt);
-        if (!S.Q.size && f !== S.focus) { S.focus = f; relayout(); }
+        if (!S.Q.size && f !== S.focus) { S.focus = f; setTheme(f); relayout(); }
       }
       break;
     case "decide": {
@@ -587,7 +596,7 @@ function apply(e) {
     case "hypotheses": {
       if (e.follow_up) { agent("lead", { status: `added ${(e.items || []).length} follow-ups` }); if (S.trace.length) S.trace[S.trace.length - 1].back.push(`${(e.items || []).length} sharper questions added`); }
       else agent("scout", { running: 0, status: `${S.Q.size + (e.items || []).length} questions` });
-      if (S.focus && (e.items || []).some((h) => h.sport !== S.focus)) { S.focus = null; relayout(0.8); }
+      if (S.focus && (e.items || []).some((h) => h.sport !== S.focus)) { S.focus = null; setTheme(null); relayout(0.8); }
       (e.items || []).forEach((h) => addQuestion(h, e.follow_up));
       // scout containers are done: clear them
       S.jobs.forEach((id) => jobBack(id, true));
@@ -794,7 +803,7 @@ function enterHunt(prompt) {
   $("stage").classList.remove("gone");
   $("lanes").classList.remove("gone");
   $("runPrompt").textContent = `“${prompt}”`;
-  S.focus = focusOf(prompt);
+  S.focus = focusOf(prompt); setTheme(S.focus); document.documentElement.classList.add("hunting");
   buildTeam(); teamTick();
   buildStage();
   swarm.to(dust(), { duration: 2.0, stagger: 0.9, drift: 1.4 });
@@ -867,11 +876,25 @@ document.querySelectorAll("a.brand").forEach((b) => b.addEventListener("click", 
   ev.preventDefault();
   location.href = location.pathname + (API ? `?api=${encodeURIComponent(API)}` : "");
 }));
-document.querySelectorAll(".sport-tile").forEach((b) => b.addEventListener("click", () => {
-  const on = !b.classList.contains("on");
-  document.querySelectorAll(".sport-tile").forEach((x) => x.classList.toggle("on", on && x === b));
-  $("q").value = on ? b.dataset.prompt : "Anything. Surprise me."; $("q").focus();
-}));
+// a sport tile puts one specific niche question in the box; every press brings a new one
+let typing = 0;
+function typeInto(input, text) {
+  const me = ++typing; let i = 0;
+  input.classList.toggle("long", text.length > 66);
+  const step = () => { if (me !== typing) return; i = Math.min(text.length, i + 2); input.value = text.slice(0, i); input.scrollLeft = 0; if (i < text.length) setTimeout(step, 12); };
+  step();
+}
+function markTile(sport) { document.querySelectorAll(".sport-tile").forEach((x) => x.classList.toggle("on", x.dataset.sport === sport)); }
+document.querySelectorAll(".sport-tile").forEach((b) => {
+  b.insertAdjacentHTML("beforeend", `<span class="st-again">↻ Press again for another question</span>`);
+  b.addEventListener("click", () => {
+    const sport = b.dataset.sport;
+    markTile(sport); setTheme(sport);
+    typeInto($("q"), nextNiche(sport));
+    $("q").focus({ preventScroll: true });
+  });
+});
+$("q").addEventListener("input", () => { const f = focusOf($("q").value); markTile(f); setTheme(f); $("q").classList.toggle("long", $("q").value.length > 66); });
 document.querySelectorAll(".btn").forEach((b) => b.addEventListener("pointermove", (ev) => {
   const r = b.getBoundingClientRect(); b.style.setProperty("--mx", `${ev.clientX - r.left}px`); b.style.setProperty("--my", `${ev.clientY - r.top}px`);
 }));

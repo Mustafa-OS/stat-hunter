@@ -76,7 +76,13 @@ Aim for at least one card per sport if the data allows.
 ONE SPORT: if the hunt names a single sport (e.g. "Cricket: ..."), spend the whole hunt on that sport and go niche.
 Scout only that sport, about 30-40 questions, split over 4-6 sharply different `angles` (one scout container each), each angle a corner of the game
 that only a die-hard would think about (a specific ball or over, a rare dismissal, a shot type, a kick-off slot, a referee, a scoreline...).
-Follow-ups should drill even deeper into whatever looks alive. Publish 3-5 cards from that sport only, each about a different niche. Never publish something that failed a check: the publish tool will refuse it anyway.
+Follow-ups should drill even deeper into whatever looks alive. Publish 3-5 cards from that sport only, each about a different niche.
+
+ONE QUESTION: if the hunt is a specific question (e.g. "Cricket: Is a stumping more likely on the ball after a wide?"), that question is the headline act.
+Step 1: add_questions with that exact question (made precise enough to test) plus 3-5 close variants (other formats, genders, phases, leagues, eras).
+Step 2: scout the same sport with 3-5 `angles` that sit right next to it (neighbouring situations a researcher would check next), about 25 questions.
+Then test, cross-examine and fact-check as usual. Always report what happened to the user's own question in your `why` lines and in finish,
+even if it turned out to be luck; publish it as a card only if it passes every check. Never publish something that failed a check: the publish tool will refuse it anyway.
 
 The luck bar: every question tested in this run raises the bar for all of them (Benjamini-Hochberg false discovery control across every test).
 Testing junk makes real findings harder to prove, so be choosy, but you need volume to find gold: about 25-35 questions per sport is right for the first wave.

@@ -474,3 +474,34 @@ a.brand:hover img.mark { transform: rotate(90deg); }
 .feed .angles { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
 .feed .angles .m { font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); margin-right: 4px; }
 .feed .angles .ang { font-family: var(--font-mono); font-size: 12px; color: var(--text); border: 1px solid var(--line-2, rgba(255,255,255,.16)); border-radius: 999px; padding: 3px 9px; background: rgba(255,255,255,.04); }
+
+/* ---------------- sport themes: the accent, the particles and a faint venue photo follow the chosen sport */
+@property --accent { syntax: "<color>"; inherits: true; initial-value: #ff5a36; }
+html { transition: --accent 700ms var(--ease-out); }
+html[data-sport] { --accent-soft: color-mix(in oklab, var(--accent) 16%, transparent); --accent-glow: color-mix(in oklab, var(--accent) 45%, transparent); --accent-ink: #06110a; }
+html[data-sport="football"] { --accent: #3ddc84; }
+html[data-sport="cricket"] { --accent: #58a6ff; --accent-ink: #050d18; }
+html[data-sport="nba"] { --accent: #ff9f1c; --accent-ink: #170e02; }
+#themeBg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+#themeBg i { position: absolute; inset: 0; opacity: 0; transition: opacity 900ms var(--ease-out);
+  background: radial-gradient(120% 90% at 50% 40%, rgba(9, 9, 11, 0.55) 0%, rgba(9, 9, 11, 0.9) 60%, #09090b 100%), var(--img) center / cover; }
+#themeBg .t-football { --img: url(img/football-stadium.jpg); }
+#themeBg .t-cricket { --img: url(img/cricket-ground.jpg); }
+#themeBg .t-nba { --img: url(img/nba-arena.jpg); }
+html[data-sport="football"] #themeBg .t-football, html[data-sport="cricket"] #themeBg .t-cricket, html[data-sport="nba"] #themeBg .t-nba { opacity: 0.55; }
+/* the tile that is on says it can be pressed again */
+.sport-tile .st-again { position: absolute; top: 12px; right: 12px; font: 500 11px var(--font-mono); letter-spacing: 0.04em; color: #09090b;
+  background: var(--sc); border-radius: 999px; padding: 4px 9px; opacity: 0; transform: translateY(-4px); transition: opacity 250ms, transform 250ms; }
+.sport-tile.on .st-again { opacity: 1; transform: none; }
+#q.long { font-size: 15px; }
+
+/* ---------------- a bigger logo */
+.brand img.mark { width: 44px; height: 44px; }
+.brand .word { font-size: 32px; }
+.brand { gap: 12px; }
+#hdr .brand img.mark { width: 36px; height: 36px; }
+#hdr .brand .word { font-size: 27px; }
+/* the prompt bar is as wide as the sport tiles so a whole niche question fits */
+.hero-in .prompt { width: min(1000px, 92vw); }
+#themeBg { transition: opacity 900ms var(--ease-out); }
+html.hunting #themeBg { opacity: 0.32; }
