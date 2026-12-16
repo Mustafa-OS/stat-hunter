@@ -458,3 +458,6 @@ a.brand:hover img.mark { transform: rotate(90deg); }
 @media (max-width: 760px) { .sport-tile { height: 140px; } .hero-nav .nav-tag { display: none; } }
 .hero-in .sub { max-width: 860px; }
 .oa-label { width: fit-content; padding: 7px 14px; border-radius: 999px; background: rgba(9, 9, 11, 0.9); border: 1px solid var(--accent-glow); font-weight: 600; }
+.cx-band-row .cx-badges { flex: none; }
+.cx-band .chip { white-space: nowrap; }
+.cx-band .cx-metric { flex: 1; min-width: 0; line-height: 1.4; }

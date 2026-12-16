@@ -236,7 +236,7 @@ function placeTags() {
   }
   // keep tags from sitting on top of each other: push down in order of y
   want.sort((a, b) => a.y - b.y);
-  let floor = -1e9;
+  let floor = (G ? G.top : 120) - 6;  // never under the header or the column headings
   for (const w of want) { w.top = Math.max(w.y - w.h / 2, floor + 6); floor = w.top + w.h; }
   // then keep the stack above the lanes: walk back up from the bottom limit
   const lanes = $("lanes"), limit = (lanes && !lanes.classList.contains("gone") ? lanes.getBoundingClientRect().top : innerHeight) - 8;
@@ -479,7 +479,9 @@ function wireChallenge(c) {
       if (!r.ok) throw new Error(r.status === 429 ? "Challenges are capped right now. Try again later." : `The skeptic couldn't start (${r.status}).`);
       const v = await r.json(), k = c.kind === "rate" ? "pct" : "num", ctl = v.controlled || {};
       const head = v.survived ? `<b class="ok">✓ Your doubt doesn't explain it.</b> ${Math.round((v.effect_ratio || 0) * 100)}% of the effect is still there.`
-        : v.survived === false ? `<b class="no">✗ You may be right.</b> Only ${Math.round((v.effect_ratio || 0) * 100)}% of the effect survives the control.`
+        : v.survived === false ? `<b class="no">✗ You may be right.</b> ${(v.effect_ratio || 0) < 0.5
+            ? `Only ${Math.round((v.effect_ratio || 0) * 100)}% of the effect survives the control.`
+            : `${Math.round(v.effect_ratio * 100)}% of the effect is still there, but on the smaller controlled sample it could be luck${ctl.p ? ` (p = ${ctl.p < 0.001 ? ctl.p.toExponential(0) : ctl.p.toFixed(2)})` : ""}.`}`
         : `<b>? The skeptic couldn't test that.</b> ${esc(v.note || "")}`;
       out.innerHTML = `<div class="ch-verdict ${v.survived ? "ok" : v.survived === false ? "bad" : ""}">${head}
         ${v.explanation ? `<p>${esc(v.explanation)}</p>` : ""}${v.control ? `<p class="m">Control: ${esc(v.control)}</p>` : ""}

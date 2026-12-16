@@ -10,11 +10,15 @@ Built for the Pre-Christmas Hack (General track: *best AI agent built using Moda
 - [`?demo`](https://mustafa-o-suleman--stat-hunter-web.us-east.modal.run/?demo) replays a real run (recorded 16 Dec 2026, 4 minutes, 125 Modal containers), with the long waits shortened.
 - Typing a theme and pressing **Start the hunt** runs a live hunt on Modal (about 4 minutes). Live hunts cost real API credit, so the public page runs one at a time, at most 4 an hour and 12 a day; if one is already running you join it, and if the cap is reached it plays the recording instead.
 
-![A live hunt: the agent's questions by sport, Modal containers running them, and every answer plotted against the luck bar](docs/img/hunt.jpg)
+![The landing page: three sports, their leagues and the data behind each](docs/img/hero.jpg)
 
-| A card lands | The graveyard | How it was tested |
-|---|---|---|
-| ![](docs/img/card.jpg) | ![](docs/img/graveyard.jpg) | ![](docs/img/detail.jpg) |
+![A live hunt: questions coloured by sport, Modal containers running them, and every answer plotted against the luck bar](docs/img/hunt.jpg)
+
+| A stat lands, ready for air | Tonight's pack |
+|---|---|
+| ![](docs/img/card.jpg) | ![](docs/img/results.jpg) |
+| **The graveyard** | **On air, the evidence, and "Doubt it?"** |
+| ![](docs/img/graveyard.jpg) | ![](docs/img/detail.jpg) |
 
 ## Who it's for
 
@@ -95,6 +99,8 @@ Analysts must return a fixed shape (`grp, season_year, n, successes` or `n, tota
 | Football | **The final matchday has 22% fewer draws**, and the bookmakers miss it. | 20.2% of final-day games end level vs 26.1% the rest of the season (1,187 games). The odds overprice final-day draws by 4.4 points. 88% of the gap survives the skeptic's "it's every end-of-season game" control. | 19 of 25 seasons |
 | Football | **Winning the corner count by 5+ means a team underperformed its odds.** | 0.26 points per game below what the pre-match odds expected (11,878 team-games); teams that lost the corner count beat their odds by 0.14. 64% survives a control for the score. | 25 of 25 seasons |
 | Football | A 1-0 half-time home lead while being outshot is fragile (already known). | Won 63.9% vs 77.2% for leaders who were outshooting (4,227 games). | 24 of 25 seasons |
+
+![The football hunt's pack: three football cards](docs/img/football.jpg)
 
 ## Architecture
 

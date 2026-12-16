@@ -37,7 +37,7 @@ export function fmtVal(v, format) {
   if (v === null || v === undefined || Number.isNaN(v)) return "–";
   if (format === "pct") return `${(v * 100).toFixed(1)}%`;
   const a = Math.abs(v);
-  return a >= 100 ? v.toFixed(0) : a >= 10 ? v.toFixed(1) : v.toFixed(2);
+  return a >= 100 ? v.toFixed(0) : a >= 10 ? v.toFixed(1) : a >= 0.1 || a === 0 ? v.toFixed(2) : v.toFixed(3);
 }
 
 export function fmtN(n) { return (n ?? 0).toLocaleString("en-GB"); }
@@ -46,6 +46,7 @@ export function fmtN(n) { return (n ?? 0).toLocaleString("en-GB"); }
 export function luck(p) {
   if (!(p > 0)) return "less than 1 in a billion";
   const odds = 1 / p;
+  if (odds < 3) return "high";
   if (odds >= 1e9) return "less than 1 in a billion";
   if (odds >= 1e6) return `1 in ${(odds / 1e6).toFixed(odds >= 1e7 ? 0 : 1)} million`;
   if (odds >= 1000) return `1 in ${fmtN(Math.round(odds / 100) * 100)}`;
@@ -73,14 +74,15 @@ export function renderCard(c, { compact = false } = {}) {
   el.style.setProperty("--sc", SPORT_COL[c.sport] || "var(--accent)");
   el.dataset.id = c.id;
   const fmt = c.format;
-  const max = Math.max(c.focus.value, c.baseline.value) || 1;
-  const pctW = (v) => `${Math.max(2, (v / max) * 100).toFixed(1)}%`;
+  // bar length is the size of each value, so negative metrics (e.g. "below what the odds expected") draw properly too
+  const max = Math.max(Math.abs(c.focus.value), Math.abs(c.baseline.value)) || 1;
+  const pctW = (v) => `${Math.min(100, Math.max(2, (Math.abs(v) / max) * 100)).toFixed(1)}%`;
   const effect = c.focus.value - c.baseline.value;
   const seasons = (c.seasons || []).filter((x) => x.n_focus >= 10);
   const agree = Math.round((c.consistency || 0) * 100);
   const nov = c.novelty === "new" ? `<span class="chip accent">New</span>` : c.novelty === "known" ? `<span class="chip warn">Already known</span>` : "";
   const sk = c.skeptic && c.skeptic.explanation
-    ? `<div class="cx-skeptic"><b>Skeptic's test:</b> ${esc(c.skeptic.explanation)} ${c.skeptic.survived ? `<span class="ok" style="color:var(--good)">Held up: ${Math.round((c.skeptic.effect_ratio || 0) * 100)}% of the effect remained after the control.</span> <span class="ctl">Control: ${esc(c.skeptic.control || "")}</span>` : ""}</div>`
+    ? `<div class="cx-skeptic"><b>Skeptic's test:</b> ${esc(c.skeptic.explanation)} ${c.skeptic.survived ? `<span class="ok" style="color:var(--good)">Held up: ${(c.skeptic.effect_ratio || 0) > 1 ? `the effect got stronger under the control (${Math.round(c.skeptic.effect_ratio * 100)}%)` : `${Math.round((c.skeptic.effect_ratio || 0) * 100)}% of the effect remained after the control`}.</span> <span class="ctl">Control: ${esc(c.skeptic.control || "")}</span>` : ""}</div>`
     : "";
   el.innerHTML = `
     <div class="cx-band" style="--img:url(${PHOTO[c.sport] || ""})"><div class="cx-band-row"><span class="cx-sport"><i class="sdot"></i>${SPORT[c.sport] || esc(c.sport)}</span><span class="cx-logos">${leagueLogos(c)}</span></div>
