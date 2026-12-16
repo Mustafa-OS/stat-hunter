@@ -10,6 +10,12 @@ Built for the Pre-Christmas Hack (General track: *best AI agent built using Moda
 - [`?demo`](https://mustafa-o-suleman--stat-hunter-web.us-east.modal.run/?demo) replays a real run (recorded 16 Dec 2026, 4 minutes, 125 Modal containers), with the long waits shortened.
 - Typing a theme and pressing **Start the hunt** runs a live hunt on Modal (about 4 minutes). Live hunts cost real API credit, so the public page runs one at a time, at most 4 an hour and 12 a day; if one is already running you join it, and if the cap is reached it plays the recording instead.
 
+![A live hunt: the agent's questions by sport, Modal containers running them, and every answer plotted against the luck bar](docs/img/hunt.jpg)
+
+| A card lands | The graveyard | How it was tested |
+|---|---|---|
+| ![](docs/img/card.jpg) | ![](docs/img/graveyard.jpg) | ![](docs/img/detail.jpg) |
+
 ## What it found today
 
 Two real hunts on 16 Dec 2026. Every number below came from SQL over the data, and every card cleared the luck bar, the season test and the skeptic.
