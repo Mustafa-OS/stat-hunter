@@ -50,7 +50,7 @@ export function renderCard(c, { compact = false } = {}) {
   const agree = Math.round((c.consistency || 0) * 100);
   const nov = c.novelty === "new" ? `<span class="chip accent">New</span>` : c.novelty === "known" ? `<span class="chip warn">Already known</span>` : "";
   const sk = c.skeptic && c.skeptic.explanation
-    ? `<div class="cx-skeptic"><b>Skeptic's test:</b> ${esc(c.skeptic.explanation)} ${c.skeptic.survived ? `<span class="ok" style="color:var(--good)">Held up: ${Math.round((c.skeptic.effect_ratio || 0) * 100)}% of the effect remains with ${esc((c.skeptic.control || "").replace(/\.$/, "").toLowerCase())}.</span>` : ""}</div>`
+    ? `<div class="cx-skeptic"><b>Skeptic's test:</b> ${esc(c.skeptic.explanation)} ${c.skeptic.survived ? `<span class="ok" style="color:var(--good)">Held up: ${Math.round((c.skeptic.effect_ratio || 0) * 100)}% of the effect remained after the control.</span> <span class="ctl">Control: ${esc(c.skeptic.control || "")}</span>` : ""}</div>`
     : "";
   el.innerHTML = `
     <div class="cx-top"><span class="cx-sport">${SPORT[c.sport] || esc(c.sport)} · ${esc(c.metric)}</span><span class="cx-badges">${nov}<span class="chip good">Survived ${c.skeptic && c.skeptic.explanation ? 3 : 2} checks</span></span></div>
@@ -63,6 +63,6 @@ export function renderCard(c, { compact = false } = {}) {
     </div>
     ${seasons.length >= 2 ? `<div class="cx-seasons">${seasonsSvg(c.seasons, effect)}<div class="cx-row"><span>${seasons[0].season}</span><span>${c.seasons_total ? `Same direction in ${c.seasons_agree} of ${c.seasons_total} seasons` : `Same direction in ${agree}% of seasons`}</span><span>${seasons[seasons.length - 1].season}</span></div></div>` : ""}
     ${compact ? "" : `<p class="cx-text">${esc(c.explainer)}</p>${sk}`}
-    <div class="cx-foot"><span class="luck">Chance it's luck: ${luck(c.p_adj)}</span><span>${fmtN(c.tests_in_run)} questions tested · stat-hunter</span></div>`;
+    <div class="cx-foot"><span class="luck">Chance it's luck: ${luck(Math.max(c.p_adj || 0, c.p_seasons || 0))}</span><span>${fmtN(c.tests_in_run)} questions tested · stat-hunter</span></div>`;
   return el;
 }

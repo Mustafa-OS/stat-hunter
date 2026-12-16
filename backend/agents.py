@@ -163,7 +163,7 @@ def cross_examine(r: dict, max_tries: int = 2) -> dict:
         ratio = c.effect / f["effect"] if f["effect"] else 0.0
         survived = ratio >= 0.5 and c.p < 0.05
         return {"id": r["id"], **plan, "survived": survived, "effect_ratio": ratio, "controlled": c.to_dict(),
-                "note": (f"still there with {plan['control'].rstrip('.').lower()}: {ratio:.0%} of the effect remains"
+                "note": (f"held up: {ratio:.0%} of the effect remained after the control. Control: {plan['control'].rstrip('.')}"
                          if survived else f"mostly explained away: {plan['explanation'].rstrip('.')} ({ratio:.0%} of the effect remains)")}
     return {"id": r["id"], "survived": None, "note": f"could not run a control: {err}", "explanation": "", "control": "", "sql": ""}
 

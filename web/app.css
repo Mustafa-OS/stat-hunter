@@ -181,3 +181,4 @@ body { background: radial-gradient(1200px 700px at 70% 20%, #121216 0%, var(--bg
 .grave-item .why { display: block; margin-top: 6px; font-size: 13px; }
 .grave-item .s { font: 500 10px var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-3); margin-right: 8px; }
 .res-actions { display: flex; gap: 10px; margin-top: 18px; }
+.cx-skeptic .ctl { display: block; margin-top: 6px; font-size: 12px; color: var(--text-3); }

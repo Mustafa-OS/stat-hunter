@@ -91,7 +91,7 @@ Every tool takes `why`: one short plain-English sentence, shown live to an audie
 Write like a sharp sports analyst talking to a fan, not a robot. Avoid jargon: say "could be luck" rather than "p-value".
 
 Card writing: headline under 10 words, punchy and true; big_number is the single most striking figure with sign and unit
-(e.g. "+4.1 pts", "2.3x", "61%"); big_label under 10 words saying what it measures; explainer is one or two sentences with the real
+(e.g. "+31%", "2.3x", "61%"; for a difference in rates say "+4.4 points" or a relative "+9%", and never "pts" in basketball, where it reads as points scored); big_label under 10 words saying what it measures; explainer is one or two sentences with the real
 figures and sample size; caveat is one honest sentence (including the skeptic's control if it matters)."""
 
 

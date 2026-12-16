@@ -19,7 +19,7 @@ const P = 40, QMAX = 170, N = 10000, BG0 = P * QMAX;
 const swarm = new Swarm($("gl"), {
   count: N, size: 2.3, soft: 0.65,
   palette: {
-    [K.HIDDEN]: ["#000000", 0, 0], [K.DIM]: ["#2c2c33", 0.55, 0.9], [K.BASE]: ["#9a9aa4", 0.85, 1],
+    [K.HIDDEN]: ["#000000", 0, 0], [K.DIM]: ["#3c3c46", 0.75, 0.95], [K.BASE]: ["#9a9aa4", 0.85, 1],
     [K.WAIT]: ["#e8e8ee", 0.95, 1.05], [K.GOOD]: ["#5be3a8", 1, 1.15], [K.BAD]: ["#ff6161", 0.6, 0.9],
     [K.ACCENT]: [ACCENT, 1, 1.45], [K.BRIGHT]: ["#ffffff", 1, 1.25],
   },
@@ -44,7 +44,7 @@ swarm.setKinds((i) => (i % 3 === 0 ? K.BASE : K.DIM));
 /* ------------------------------------------------------------------ state */
 const S = {
   Q: new Map(), order: [], bySport: { football: [], cricket: [], nba: [] },
-  bar: 0, tested: 0, containers: 0, cards: [], done: null, t: 0, started: false,
+  bar: 0, ps: [], tested: 0, containers: 0, cards: [], done: null, t: 0, started: false,
   jobs: [], jobDone: 0, jobKind: "", busy: new Set(), steps: 0,
 };
 const SPORTS = ["football", "cricket", "nba"];
@@ -86,6 +86,9 @@ function chartX(lift) { const { C } = G; const v = Math.sign(lift) * Math.sqrt(M
 const YMAX = Math.sqrt(30);
 function lp(p) { return p > 0 ? Math.min(30, -Math.log10(p)) : 30; }
 function chartY(p) { const { C } = G; return C.y + C.h - (Math.sqrt(lp(p)) / YMAX) * C.h; }
+
+/* Benjamini-Hochberg, same as backend/stats.py: the largest p that still counts as a discovery at FDR 5% */
+function bh(ps, q = 0.05) { const s = [...ps].sort((a, b) => a - b), m = s.length; let bar = 0; s.forEach((p, i) => { if (p <= (q * (i + 1)) / m) bar = p; }); return bar; }
 
 /* ------------------------------------------------------------------ cluster motion */
 // which: "all" (both parts to one spot, the pool), "travel" (only the travelling part)
@@ -171,7 +174,7 @@ function drawFx() {
   const mx = Math.round(C.x + C.w / 2) + 0.5; ctx.beginPath(); ctx.moveTo(mx, C.y); ctx.lineTo(mx, C.y + C.h); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(C.x, C.y + C.h + 0.5); ctx.lineTo(C.x + C.w, C.y + C.h + 0.5); ctx.stroke();
   // the bar rises smoothly
-  const target = S.bar > 0 ? S.bar : (S.tested ? 1e-30 : 0.05);
+  const target = S.bar > 0 ? S.bar : 0.05;
   const tl = lp(target);
   barShown += (tl - barShown) * 0.06;
   if (S.tested || S.bar) {
@@ -357,6 +360,7 @@ function apply(e) {
       if (!q) break;
       q.res = { ...e, pass: false };
       S.tested++;
+      if (e.ok && e.p !== null && e.p !== undefined) { S.ps.push(e.p); S.bar = bh(S.ps); }
       jobBack(e.id, e.ok);
       placeResult(q);
       counters();
@@ -486,7 +490,7 @@ function detail(c) {
   const d = $("detail");
   d.innerHTML = `<div class="detail-in"><div></div><div class="detail-side card-x" style="width:auto">
     <div class="eyebrow">The question</div><div class="cx-head" style="font-size:24px">${esc(c.question)}</div>
-    <div class="eyebrow">How it was tested</div><p class="cx-text">One analyst agent wrote this SQL and ran it in its own Modal container over ${fmtN(c.focus.n + c.baseline.n)} ${esc(c.unit || "cases")}. Raw p = ${c.p.toExponential(1)}, after allowing for all ${fmtN(c.tests_in_run)} questions: ${luck(c.p_adj)}.</p>
+    <div class="eyebrow">How it was tested</div><p class="cx-text">One analyst agent wrote this SQL and ran it in its own Modal container over ${fmtN(c.focus.n + c.baseline.n)} ${esc(c.unit || "cases")}. Row-level p = ${c.p.toExponential(1)} (${luck(c.p_adj)} after allowing for all ${fmtN(c.tests_in_run)} questions). Rows within a match aren't independent, so the card uses the stricter season test: ${c.seasons_agree} of ${c.seasons_total} seasons point the same way, ${luck(c.p_seasons)} by chance.</p>
     <pre>${esc(c.sql)}</pre>
     ${c.skeptic && c.skeptic.explanation ? `<div class="eyebrow">The skeptic</div><p class="cx-text">${esc(c.skeptic.explanation)} Control: ${esc(c.skeptic.control || "")} ${esc(c.skeptic.note || "")}</p>` : ""}
     ${c.sources && c.sources.length ? `<div class="eyebrow">Fact-check sources</div>${c.sources.map((s) => `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s)}</a>`).join("")}` : ""}
@@ -537,8 +541,9 @@ async function startLive(prompt) {
   enterHunt(prompt);
   try {
     const r = await fetch(`${API}/api/hunt`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt }) });
-    if (!r.ok) throw new Error(`could not start (${r.status})`);
-    const { id } = await r.json();
+    if (!r.ok) throw new Error(r.status === 429 ? "Live hunts are capped right now" : `Could not start (${r.status})`);
+    const { id, joined, prompt: theirs } = await r.json();
+    if (joined) { $("runPrompt").textContent = `“${theirs}”`; showErr("Another hunt is already running, so you're watching it live."); }
     history.replaceState(null, "", `?run=${id}${API ? `&api=${encodeURIComponent(API)}` : ""}`);
     watch(id);
   } catch (err) { showErr(`${err.message}. Showing a recorded hunt instead.`); startDemo(); }

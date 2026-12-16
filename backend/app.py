@@ -33,6 +33,7 @@ app = modal.App(APP_NAME)
 data = modal.Volume.from_name(DATA_VOLUME)
 secrets = [modal.Secret.from_name("anthropic")]
 runs = modal.Dict.from_name(RUNS_DICT, create_if_missing=True)
+HUNTS_PER_HOUR = int(os.environ.get("STAT_HUNTER_HUNTS_PER_HOUR", "6"))
 worker = dict(image=image, secrets=secrets, volumes={"/data": data.read_only()}, timeout=300, retries=1)
 
 
@@ -73,7 +74,7 @@ def modal_fan(kind: str, items: list):
     """Every item runs in its own container. Results come back as they finish."""
     if not items:
         return
-    yield from FNS[kind].map(items, order_outputs=False, return_exceptions=True, wrap_returned_exceptions=False)
+    yield from FNS[kind].map(items, order_outputs=False, return_exceptions=True)
 
 
 @app.function(image=image, secrets=secrets, timeout=1800)
@@ -94,6 +95,8 @@ def hunt_fn(run_id: str, prompt: str, effort: str = "medium") -> dict:
         run.flush()
         runs[f"{run_id}/all"] = run.events
         runs[f"{run_id}/finished"] = True
+        if (runs.get("live/active") or {}).get("id") == run_id:
+            runs.pop("live/active")
     return {"id": run_id, "events": len(run.events)}
 
 
@@ -113,8 +116,20 @@ def web():
 
     @api.post("/api/hunt")
     def start(req: HuntReq):
+        # Live hunts spend real API credit, so the public page shares one hunt at a time and has an hourly cap.
+        now = time.time()
+        active = runs.get("live/active")
+        if active and now - active["t"] < 900:
+            return {"id": active["id"], "joined": True, "prompt": active["prompt"]}
+        hour = time.strftime("%Y%m%d%H")
+        used = runs.get(f"live/{hour}", 0)
+        if used >= HUNTS_PER_HOUR:
+            raise HTTPException(429, "Live hunts are capped while judging runs")
+        runs[f"live/{hour}"] = used + 1
         run_id = time.strftime("%H%M%S-") + uuid.uuid4().hex[:4]
-        hunt_fn.spawn(run_id, req.prompt[:300])
+        prompt = req.prompt.strip()[:300] or "Anything. Surprise me."
+        runs["live/active"] = {"id": run_id, "t": now, "prompt": prompt}
+        hunt_fn.spawn(run_id, prompt)
         return {"id": run_id}
 
     @api.get("/api/runs/{run_id}")
