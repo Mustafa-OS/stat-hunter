@@ -876,6 +876,24 @@ document.querySelectorAll("a.brand").forEach((b) => b.addEventListener("click", 
   ev.preventDefault();
   location.href = location.pathname + (API ? `?api=${encodeURIComponent(API)}` : "");
 }));
+// the broadcast ticker along the bottom of the home page: real cards from recorded hunts
+const TICKER = [
+  ["cricket", "+31%", "Just hit a six? Your wicket is in danger"],
+  ["football", "−22%", "Final day isn't a draw-fest. Even bookies miss it"],
+  ["nba", "52.4%", "In the NBA, your first shot actually matters"],
+  ["cricket", "4.1×", "ODI's final ball: run outs quadruple"],
+  ["football", "+34%", "Evenly matched games see a third more red cards"],
+  ["cricket", "−49%", "Powerplay ends, and boundaries halve on the very next ball"],
+  ["nba", "−6%", "Same shooter, same game: mid-range jumpers fade by the fourth"],
+  ["football", "−0.26", "Winning the corner count means you underperformed"],
+  ["cricket", "+70%", "Women's T20 keepers stump far more batters than men's"],
+  ["cricket", "−40%", "An IPL bowler's first ball rarely takes a wicket"],
+];
+{
+  const items = TICKER.map(([sp, n, h]) => `<span class="tk-item sp-${sp}"><span class="tk-sport">${SPORT_NAME[sp]}</span><b class="tk-num">${esc(n)}</b><span class="tk-h">${esc(h)}</span></span>`).join("");
+  $("tkRun").innerHTML = items + items;  // two copies, so the loop is seamless
+}
+
 // a sport tile puts one specific niche question in the box; every press brings a new one
 let typing = 0;
 function typeInto(input, text) {
