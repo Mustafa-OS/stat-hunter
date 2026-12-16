@@ -32,7 +32,7 @@ The league logos on the page are trademarks of their owners and only show which 
 
 ## What it found today
 
-Three real hunts on 16 Dec 2026. Every number below came from SQL over the data, and every card cleared the luck bar, the season test and the skeptic.
+Four real hunts on 16 Dec 2026. Every number below came from SQL over the data, and every card cleared the luck bar, the season test and the skeptic.
 
 **"Anything. Surprise me."**: 106 questions tested in 125 Modal containers, 3 published.
 
@@ -87,6 +87,14 @@ An agent that tests 100 questions will find 5 "significant" ones by pure luck. S
 5. **The graveyard.** The results screen shows what didn't make it, and why.
 
 Analysts must return a fixed shape (`grp, season_year, n, successes` or `n, total, total_sq`), so the model never does the statistics; it only decides what to count.
+
+**"Football: what do fans and pundits get wrong about the Premier League and Europe's top leagues?"**: 44 questions tested in 63 Modal containers, 3 published, 2 of them new. Replay: [`?demo=133706-c4e6`](https://mustafa-o-suleman--stat-hunter-web.us-east.modal.run/?demo=133706-c4e6).
+
+| | Finding | Numbers | Same direction |
+|---|---|---|---|
+| Football | **The final matchday has 22% fewer draws**, and the bookmakers miss it. | 20.2% of final-day games end level vs 26.1% the rest of the season (1,187 games). The odds overprice final-day draws by 4.4 points. 88% of the gap survives the skeptic's "it's every end-of-season game" control. | 19 of 25 seasons |
+| Football | **Winning the corner count by 5+ means a team underperformed its odds.** | 0.26 points per game below what the pre-match odds expected (11,878 team-games); teams that lost the corner count beat their odds by 0.14. 64% survives a control for the score. | 25 of 25 seasons |
+| Football | A 1-0 half-time home lead while being outshot is fragile (already known). | Won 63.9% vs 77.2% for leaders who were outshooting (4,227 games). | 24 of 25 seasons |
 
 ## Architecture
 
