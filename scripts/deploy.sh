@@ -14,10 +14,14 @@ print(a["id"] if a else "")
 PY
 )
 if [ -n "$active" ]; then echo "a live hunt ($active) is running; not stopping old containers"; exit 0; fi
+# only the deployed app's containers: a hunt started with `modal run` lives in its own ephemeral app
+deployed=$(modal app list --json | python3 -c "
+import json, sys
+print(next((a['app_id'] for a in json.load(sys.stdin) if a['description'] == 'stat-hunter' and a['state'] == 'deployed'), ''))")
 modal container list --json | python3 -c "
 import json, sys, datetime
-before = int(sys.argv[1])
+before, deployed = int(sys.argv[1]), sys.argv[2]
 for c in json.load(sys.stdin):
     t = datetime.datetime.fromisoformat(c['start_time']).timestamp()
-    if c['app_name'] == 'stat-hunter' and t < before: print(c['container_id'])
-" "$before" | while read -r id; do echo "stopping old container $id"; modal container stop -y "$id" >/dev/null; done
+    if c['app_id'] == deployed and t < before: print(c['container_id'])
+" "$before" "$deployed" | while read -r id; do echo "stopping old container $id"; modal container stop -y "$id" >/dev/null; done

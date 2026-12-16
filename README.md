@@ -70,7 +70,7 @@ All three runs' full traces are in `web/runs/`, and the page can replay any of t
 | | |
 |---|---|
 | **The agent decides** | The **lead** (Claude Opus 5.5, Tool Runner) plans the hunt: which sports and themes to scout, which questions to test, which near misses to sharpen with its own follow-ups, which candidates to cross-examine, what to fact-check, what to publish and when to stop. Every decision comes with a one-sentence `why`, shown live. |
-| **What runs on Modal** | Every worker agent runs in its own container through `Function.map`: **scouts** (one per sport) read the database schema and propose questions; **analysts** (one per question, up to 120 at once) write DuckDB SQL, run it read-only over the data Volume and repair their own query when it fails; **skeptics** name the most likely boring explanation and run a control query; **fact-checkers** search the web. The lead itself runs as a spawned Modal job, and the page is served by a Modal ASGI app. |
+| **What runs on Modal** | Every worker agent runs in its own container through `Function.map`: **scouts** (one per sport, or on a one-sport hunt one per niche angle the lead picks, like "rare dismissals" or "the exact ball") read the database schema and propose questions; **analysts** (one per question, up to 120 at once) write DuckDB SQL, run it read-only over the data Volume and repair their own query when it fails; **skeptics** name the most likely boring explanation and run a control query; **fact-checkers** search the web. The lead itself runs as a spawned Modal job, and the page is served by a Modal ASGI app. |
 | **What comes back** | Effect sizes, sample sizes, p-values, season-by-season splits, skeptic verdicts and sources, streamed to the page as events. The model never does the maths: `backend/stats.py` computes every number. |
 
 ## Watch the agents work
@@ -109,7 +109,7 @@ browser ──POST /api/hunt──► web (Modal ASGI) ──spawn──► hunt
    ▲                                                       │ tools: scout · add_questions · test ·
    │ GET /api/runs/{id}  (polls events)                    │        cross_examine · fact_check · publish · finish
    └──────────── modal.Dict ◄── events ────────────────────┤
-                                                           ├─ scout_fn.map     (1 container per sport)
+                                                           ├─ scout_fn.map     (1 container per sport, or per niche angle)
                                                            ├─ analyst_fn.map   (1 container per question, ≤120)
                                                            ├─ skeptic_fn.map   (control queries)
                                                            └─ checker_fn.map   (web search)
