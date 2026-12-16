@@ -53,12 +53,13 @@ export const NICHE = {
 
 export const SPORT_WORD = { football: "Football", cricket: "Cricket", nba: "NBA" };
 
-// a shuffled deck per sport, so presses don't repeat until every question has been shown
+// a shuffled deck per sport (in list order for filming), so presses don't repeat until every question has been shown
 const decks = {};
-export function nextNiche(sport, rand = Math.random) {
+export function nextNiche(sport, ordered = false) {
   if (!decks[sport] || !decks[sport].length) {
     const d = NICHE[sport].slice();
-    for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+    if (ordered) d.reverse();  // film mode: the list order, first question first
+    else for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
     decks[sport] = d;
   }
   return `${SPORT_WORD[sport]}: ${decks[sport].pop()}`;

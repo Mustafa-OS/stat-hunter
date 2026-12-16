@@ -890,7 +890,7 @@ document.querySelectorAll(".sport-tile").forEach((b) => {
   b.addEventListener("click", () => {
     const sport = b.dataset.sport;
     markTile(sport); setTheme(sport);
-    typeInto($("q"), nextNiche(sport));
+    typeInto($("q"), nextNiche(sport, FILM));
     $("q").focus({ preventScroll: true });
   });
 });
