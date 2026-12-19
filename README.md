@@ -28,6 +28,8 @@ Live hunts cost API credit, so the public page runs one at a time, at most 4 an 
 
 **Doubt it?** Open any card and say what you think explains it. A fresh skeptic agent turns your doubt into a control query, runs it on Modal and answers in about 20 seconds.
 
+The SQL the agents write runs in DuckDB read-only, with no file or network access, a time limit and a row limit (`backend/sqlrun.py`). The architecture diagram, a file map and who it's for are in [docs/DETAILS.md](docs/DETAILS.md).
+
 ## Why the cards can be trusted
 
 Test 100 questions and about 5 will look significant by luck alone. So every card has to clear four checks:
@@ -49,24 +51,6 @@ From six real hunts on 16 Dec 2026. The full traces are in `web/runs/`, and any 
 | Football | **The final matchday has 22% fewer draws**, and the bookmakers miss it | 20.2% vs 26.1% | 19 of 25 seasons |
 | Football | **A red card is 34% more likely when the bookies can't separate two teams** | 20.6% vs 15.4% | 24 of 25 seasons |
 | NBA | **Teams that make their first shot win more often** (a marker, not a cause) | 52.4% vs 48.0% | 13 of 14 seasons |
-
-## Architecture
-
-```
-browser ──POST /api/hunt──► web (Modal ASGI) ──spawn──► hunt_fn: the lead (Claude Tool Runner)
-   ▲                                                       │ tools: scout · add_questions · test ·
-   │ GET /api/runs/{id}  (polls events)                    │        cross_examine · fact_check · publish · finish
-   └──────────── modal.Dict ◄── events ────────────────────┤
-                                                           ├─ scout_fn.map     (1 container per sport, or per niche angle)
-                                                           ├─ analyst_fn.map   (1 container per question, ≤120)
-                                                           ├─ skeptic_fn.map   (control queries)
-                                                           └─ checker_fn.map   (web search)
-                                       Volume stat-hunter-data: cricket / football / nba .duckdb (read-only)
-
-browser ──POST /api/challenge {card, doubt}──► web ──► skeptic_fn.remote  (one fresh container, ~20 s)
-```
-
-The SQL the agents write runs in DuckDB **read-only**, with no file or network access, a time limit and a row limit (`backend/sqlrun.py`).
 
 ## Data
 
@@ -91,10 +75,7 @@ modal run backend/app.py::main --prompt "Anything. Surprise me."   # a hunt from
 
 To replay recorded hunts with no backend: `python3 -m http.server -d web 5200`, then open `http://localhost:5200/?demo`.
 
-**Files:** `backend/lead.py` (the lead agent and its tools) · `backend/agents.py` (scout, analyst, skeptic, fact-checker) · `backend/stats.py` (the maths, tested in `tests/`) · `backend/sqlrun.py` (sandboxed SQL) · `backend/app.py` (the Modal app) · `backend/ingest.py` (data to DuckDB) · `web/` (the page, no build step).
-
 ## Notes
 
-- **Who it's for:** broadcasters' research desks, commentators, club media and sports newsrooms. It could be sold as a per-seat subscription for desks, an API that feeds a broadcaster's graphics system, and match-prep packs ordered by fixture.
 - League logos are trademarks of their owners, shown only to name the competitions covered. Stat Hunter isn't affiliated with any of them. Photos are from Pixabay (`web/img/SOURCES.md`).
 - The design kit (`web/kit/`) and the video template were prepared the night before as generic tools. Everything specific to Stat Hunter was written on the day, by me with Claude Code.
